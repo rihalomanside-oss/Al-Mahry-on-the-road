@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🚘المهرى للمساعدة على الطريق🚘AL MAHRY ON THE ROAD🚘</title>
+<title>🚘الـمـنقذ لعناية السيارات🚘AL MUNQID CAR CARE🚘</title>
 
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/leaflet/leaflet.css">
@@ -19,29 +19,18 @@
 }
 
 body{
-
-    margin:0;
-
-    font-family:'Cairo',sans-serif;
-
     background:
+    linear-gradient(
+    135deg,
+    #020617 0%,
+    #0f172a 40%,
+    #111827 100%
+    );
 
-    radial-gradient(circle at top,
-
-    #2d2d2d 0%,
-
-    #121212 35%,
-
-    #050505 75%,
-
-    #000000 100%);
-
-    color:#F5E6B3;
-
+    color:#fff;
+    min-height:100vh;
     overflow-x:hidden;
-
 }
-
 /* ===== العنوان المتحرك ===== */
 .title-wrapper{
 overflow:hidden;
@@ -86,30 +75,26 @@ animation:goldShine 4s linear infinite;
 
 header{
 
+    background:
+    rgba(0,0,0,.55);
+
+    backdrop-filter:blur(18px);
+
+    padding:18px 25px;
+
     position:sticky;
-
     top:0;
+    z-index:1000;
 
-    z-index:999;
+    border-bottom:
+    1px solid rgba(212,175,55,.25);
 
     display:flex;
-
-    justify-content:space-between;
-
     align-items:center;
-
-    padding:18px 35px;
-
-    background:rgba(10,10,10,.88);
-
-    backdrop-filter:blur(20px);
-
-    border-bottom:1px solid #9C7A2C;
+    justify-content:center;
 
     box-shadow:
-
-    0 0 30px rgba(156,122,44,.18);
-
+    0 10px 40px rgba(0,0,0,.45);
 }
 
 .lang-btn{
@@ -125,60 +110,61 @@ header{
 }
 
 .hero{
+    min-height:78vh;
 
-    min-height:85vh;
+    position:relative;
 
     display:flex;
     justify-content:center;
     align-items:center;
 
-    background:
+    overflow:hidden;
 
+    background:
     linear-gradient(
-    rgba(0,0,0,.45),
-    rgba(0,0,0,.45)
+    rgba(0,0,0,.65),
+    rgba(0,0,0,.75)
     ),
 
-    url("https://images.unsplash.com/photo-1503376780353-7e6692767b70")
-    center center/cover;
-
+    url('https://images.unsplash.com/photo-1503376780353-7e6692767b70')
+    center/cover no-repeat;
 }
 
 .overlay{
+    width:min(900px,92%);
 
-    width:100%;
-    max-width:100%;
+    padding:45px 30px;
 
-    background:transparent !important;
+    border-radius:35px;
 
-    border:none;
+    background:
+    rgba(15,23,42,.45);
 
-    border-radius:0;
+    border:
+    1px solid rgba(255,255,255,.08);
 
-    padding:0;
-
-    margin:0;
-
-    box-shadow:none;
-
-    backdrop-filter:none;
-
-}
-
-h1{
-
-    color:#D4AF37;
-
-    font-size:60px;
+    backdrop-filter:blur(16px);
 
     text-align:center;
 
-    letter-spacing:2px;
+    box-shadow:
+    0 20px 60px rgba(0,0,0,.45);
+}
 
-    text-shadow:
+h1{
+    font-size:55px;
+    margin-bottom:15px;
 
-    0 0 8px rgba(212,175,55,.20);
+    background:
+    linear-gradient(
+    90deg,
+    #d4af37,
+    #fff1a8,
+    #d4af37
+    );
 
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
 }
 
 p{
@@ -236,34 +222,42 @@ p{
 
 .srv{
 
-    background:
+position:relative;
+overflow:hidden;
 
-    linear-gradient(
-        145deg,
-        #1b1b1b,
-        #0d0d0d);
+background:
+linear-gradient(
+135deg,
+#facc15,
+#d4af37,
+#b8860b
+);
 
-    border:1px solid rgba(212,175,55,.30);
+color:#111;
 
-    border-radius:24px;
+padding:20px;
 
-    color:#d4af37;
+border-radius:24px;
 
-    transition:.35s;
+text-align:center;
 
+font-weight:bold;
+
+cursor:pointer;
+
+transition:.35s;
+
+font-size:16px;
+
+box-shadow:
+0 10px 25px rgba(0,0,0,.25);
 }
 
 .srv:hover{
-
-    transform:translateY(-8px);
-
-    border-color:#d4af37;
-
-    box-shadow:
-
-    0 0 18px rgba(212,175,55,.18);
-
+    transform:translateY(-6px) scale(1.03);
+    box-shadow:0 10px 25px rgba(212,175,55,.45);
 }
+
 .srv::before{
     content:'';
     position:absolute;
@@ -285,30 +279,42 @@ p{
 /* ===== Luxury Gold Inputs ===== */
 
 input,
-select,
-textarea{
+textarea,
+select{
 
-    background:#0f172a;
+width:100%;
 
-    color:white;
+padding:16px 18px;
 
-    border:2px solid #00d9ff;
+margin:10px 0;
 
-    border-radius:16px;
+border-radius:22px;
 
-    padding:15px;
+border:1px solid rgba(212,175,55,.35);
 
-}
+outline:none;
 
-input:focus,
-textarea:focus,
-select:focus{
+font-size:15px;
 
-    box-shadow:
-    0 0 25px #00d9ff;
+color:#fff;
 
-    outline:none;
+background:
+linear-gradient(
+145deg,
+rgba(0,0,0,.92),
+rgba(15,23,42,.96)
+);
 
+box-shadow:
+inset 0 2px 8px rgba(255,255,255,.04),
+0 0 0 rgba(212,175,55,0);
+
+transition:
+all .35s ease;
+
+backdrop-filter:blur(12px);
+
+-webkit-backdrop-filter:blur(12px);
 }
 
 /* ===== Hover ===== */
@@ -1227,28 +1233,31 @@ margin-bottom:30px;
 
 .main-card{
 
-    background:#111827;
+background:
+linear-gradient(
+145deg,
+rgba(15,23,42,.95),
+rgba(30,41,59,.95)
+);
 
-    border-radius:30px;
+border:
+1px solid rgba(212,175,55,.25);
 
-    padding:35px;
+border-radius:32px;
 
-    border:1px solid #00d9ff;
+padding:35px 25px;
 
-    transition:.4s;
+text-align:center;
 
-    box-shadow:
-    0 0 25px rgba(0,217,255,.15);
+cursor:pointer;
 
-}
+transition:.4s;
 
-.main-card:hover{
+position:relative;
+overflow:hidden;
 
-    transform:scale(1.03);
-
-    box-shadow:
-    0 0 40px #00d9ff;
-
+box-shadow:
+0 15px 40px rgba(0,0,0,.45);
 }
 
 /* ===== هنا ===== */
@@ -1554,24 +1563,18 @@ html{
 /* ===== تأثيرات احترافية ===== */
 
 .main-card,
-.gold-box{
+.gold-box,
+.srv,
+button{
+transition:all .35s ease;
+}
 
-    background:rgba(20,20,20,.75);
+.gold-box:hover{
 
-    backdrop-filter:blur(18px);
+transform:translateY(-4px);
 
-    -webkit-backdrop-filter:blur(18px);
-
-    border:1px solid rgba(212,175,55,.25);
-
-    border-radius:28px;
-
-    box-shadow:
-
-    0 10px 35px rgba(0,0,0,.45),
-
-    inset 0 1px 0 rgba(255,255,255,.05);
-
+box-shadow:
+0 15px 40px rgba(212,175,55,.12);
 }
 
 button:hover{
@@ -1881,6 +1884,426 @@ button{
 }
 
 </style>
+
+<!-- ===== FINAL RESPONSIVE PATCH ===== -->
+<style>
+html, body {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+*, *::before, *::after { box-sizing: border-box; }
+img, video, iframe { max-width: 100%; height: auto; }
+input, select, textarea, button { max-width: 100%; }
+
+.container {
+  width: 100%;
+  max-width: 1100px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.upload-grid {
+  width: 100% !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+}
+.upload-item { min-width: 0 !important; width: 100% !important; }
+
+@media (max-width: 768px) {
+  html { font-size: 100%; }
+  body { width: 100%; overflow-x: hidden; font-size: 14px; }
+
+  header {
+    width: 100%;
+    padding: 12px 48px 12px 48px;
+    min-height: 56px;
+  }
+
+  .lang-btn {
+    left: 8px;
+    top: 8px;
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+
+  .hero {
+    width: 100%;
+    min-height: 55vh;
+    padding: 20px 10px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 100%;
+    padding: 8px;
+    padding-bottom: 105px;
+  }
+
+  .main-card, .gold-box {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .main-sections {
+    width: 100%;
+    grid-template-columns: 1fr !important;
+  }
+
+  input, select, textarea {
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: 14px;
+  }
+
+  .upload-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+
+  input[type="file"] {
+    width: 100% !important;
+    font-size: 10px !important;
+    padding: 6px !important;
+  }
+
+  .services {
+    width: 100%;
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  .srv {
+    min-width: 0 !important;
+    width: 100%;
+    padding: 9px 5px;
+    font-size: 12px;
+    word-break: break-word;
+  }
+
+  .lux-title { font-size: 22px; }
+  .scroll-track { gap: 40px; }
+
+  .chat-box {
+    position: fixed !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 66px !important;
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    height: calc(100dvh - 82px) !important;
+    max-height: calc(100dvh - 82px) !important;
+    transform: none !important;
+    border-radius: 18px !important;
+  }
+
+  .chat-messages {
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .bottom-nav {
+    width: 100%;
+    height: 60px;
+  }
+}
+
+@media (max-width: 420px) {
+  .upload-grid { grid-template-columns: 1fr !important; }
+  .services { grid-template-columns: 1fr 1fr !important; }
+  .hero { min-height: 50vh; }
+}
+</style>
+
+
+<!-- ===== ANDROID FINAL PATCH v2 ===== -->
+<style id="android-final-patch">
+html {
+  width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  width: 100%;
+  min-width: 0;
+  max-width: 100vw;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: none;
+}
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+img, video, canvas, svg {
+  max-width: 100%;
+}
+button, input, select, textarea {
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input[type="file"] {
+  -webkit-appearance: auto;
+  appearance: auto;
+}
+
+@media screen and (max-width: 768px) {
+  html, body {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  header {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 42px 10px 42px !important;
+  }
+
+  .hero {
+    width: 100%;
+    min-width: 0;
+    min-height: 48vh !important;
+    padding: 18px 10px !important;
+  }
+
+  .container {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 8px !important;
+    padding-bottom: 100px !important;
+  }
+
+  .main-card,
+  .gold-box,
+  .upload-card,
+  .section-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .main-card h3,
+  .main-card p,
+  .gold-box h3,
+  .gold-box p,
+  label,
+  option {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .upload-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 8px !important;
+  }
+
+  .upload-item,
+  .upload-card {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    min-height: 42px;
+    font-size: 16px !important; /* يمنع Android Chrome من عمل zoom عند الكتابة */
+  }
+
+  textarea {
+    min-height: 90px;
+  }
+
+  button {
+    min-height: 42px;
+    touch-action: manipulation;
+  }
+
+  .bottom-nav {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    z-index: 99999 !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .chat-box {
+    left: 6px !important;
+    right: 6px !important;
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px)) !important;
+    width: calc(100% - 12px) !important;
+    max-width: calc(100% - 12px) !important;
+    height: auto !important;
+    max-height: calc(100vh - 78px) !important;
+    max-height: calc(100svh - 78px) !important;
+    overflow: hidden !important;
+  }
+
+  .chat-messages {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+
+  .emoji-picker {
+    max-width: calc(100vw - 30px) !important;
+  }
+}
+
+@media screen and (max-width: 380px) {
+  .upload-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .container {
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+  }
+
+  .main-card,
+  .gold-box {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+}
+</style>
+
+
+<style id="app-performance-patch">
+:root{
+  --app-max: 760px;
+  --nav-h: 68px;
+}
+html,body{
+  width:100%;
+  max-width:100%;
+  overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+body{
+  min-height:100vh;
+  min-height:100svh;
+  overscroll-behavior-x:none;
+}
+img{
+  content-visibility:auto;
+}
+button,a,input,select,textarea{
+  touch-action:manipulation;
+}
+.container{
+  width:min(100%,var(--app-max));
+  margin-inline:auto;
+}
+@media(max-width:768px){
+  body{
+    background:#050505;
+    padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));
+  }
+  .container{
+    padding:10px 10px calc(var(--nav-h) + 22px + env(safe-area-inset-bottom)) !important;
+  }
+  .hero{
+    min-height:42svh !important;
+  }
+  .main-sections{
+    grid-template-columns:1fr !important;
+    gap:10px !important;
+  }
+  .main-card{
+    min-height:120px;
+  }
+  .gold-box{
+    margin-bottom:10px;
+  }
+  .bottom-nav{
+    height:var(--nav-h);
+    padding-bottom:env(safe-area-inset-bottom);
+    background:rgba(5,5,5,.96) !important;
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+  }
+  .bottom-nav button{
+    min-width:0 !important;
+    font-size:11px !important;
+    padding:5px 3px !important;
+  }
+  .chat-box{
+    max-height:calc(100svh - var(--nav-h) - 20px) !important;
+  }
+}
+/* app-like pressed feedback */
+button:active,.main-card:active,.srv:active{
+  transform:scale(.98);
+}
+/* keep hidden sections cheap */
+.section-content:not(.active){
+  content-visibility:hidden;
+}
+</style>
+
+<script>
+/* ===== Performance / Android app-shell helpers ===== */
+(function(){
+  const loadLeaflet = () => {
+    if(window.L || document.querySelector('script[data-leaflet]')) return;
+    const css=document.createElement('link');
+    css.rel='stylesheet';
+    css.href='/leaflet/leaflet.css';
+    document.head.appendChild(css);
+    const s=document.createElement('script');
+    s.src='/leaflet/leaflet.js';
+    s.defer=true;
+    s.dataset.leaflet='1';
+    document.head.appendChild(s);
+  };
+
+  // Load map code only after the first screen has painted.
+  if('requestIdleCallback' in window){
+    requestIdleCallback(loadLeaflet,{timeout:1800});
+  }else{
+    setTimeout(loadLeaflet,1200);
+  }
+
+  // Avoid expensive repeated resize work.
+  let resizeTimer;
+  window.addEventListener('resize',()=>{
+    clearTimeout(resizeTimer);
+    resizeTimer=setTimeout(()=>{
+      document.documentElement.style.setProperty('--app-vh',
+        Math.round(window.innerHeight*0.01)+'px');
+    },120);
+  },{passive:true});
+
+  document.documentElement.style.setProperty('--app-vh',
+    Math.round(window.innerHeight*0.01)+'px');
+})();
+</script>
+
 </head>
 
 <body>
@@ -1900,10 +2323,10 @@ button{
 <div class="title-wrapper">
     <div class="scroll-track">
         <span class="lux-title">
-            🚘المهرى للمساعدة على الطريق🚘
+            🚘الـمـنقذ لعناية السيارات🚘
         </span>
         <span class="lux-title">
-            🚘AL MAHRY ON THE ROAD🚘
+            🚘AL MUNQID CAR CARE🚘
         </span>
     </div>
 </div>
@@ -1927,7 +2350,7 @@ EN
 </button>
 
 <h2>
-🚘المهرى للمساعدة على الطريق🚘AL MAHRY ON THE ROAD🚘
+🚘الـمـنقذ لعناية السيارات🚘AL MUNQID CAR CARE🚘
 </h2>
 
 </header>
