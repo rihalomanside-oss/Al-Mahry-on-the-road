@@ -1,0 +1,1028 @@
+// ======================================================
+// SERVICES MANAGEMENT
+// ======================================================
+
+let services = [];
+
+let servicesTable = null;
+
+
+// ======================================================
+// LOAD SERVICES
+// ======================================================
+
+async function loadServices() {
+
+    try {
+
+        const response =
+            await fetch("/api/services");
+
+        if (!response.ok) {
+
+            throw new Error(
+                `HTTP ${response.status}`
+            );
+
+        }
+
+        const data =
+            await response.json();
+
+        /*
+         * دعم أكثر من شكل للـ API
+         */
+
+        if (Array.isArray(data)) {
+
+            services = data;
+
+        } else if (Array.isArray(data.services)) {
+
+            services = data.services;
+
+        } else if (Array.isArray(data.data)) {
+
+            services = data.data;
+
+        } else {
+
+            services = [];
+
+        }
+
+
+        renderServices();
+
+        updateDashboard();
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Load Services Error:",
+            error
+        );
+
+        services = [];
+
+        renderServices();
+
+        updateDashboard();
+
+    }
+
+}
+
+
+function renderServices(data = []) {
+
+    const table = document.getElementById("servicesTable");
+
+    if (!table) {
+        console.error("❌ servicesTable not found");
+        return;
+    }
+
+    // Destroy existing DataTable
+    if ($.fn.DataTable.isDataTable("#servicesTable")) {
+
+        $("#servicesTable")
+            .DataTable()
+            .destroy();
+
+    }
+
+    // احذف tbody القديم بالكامل
+    const oldBody = table.querySelector("tbody");
+
+    if (oldBody) {
+        oldBody.remove();
+    }
+
+    // إنشاء tbody جديد
+    const tbody = document.createElement("tbody");
+
+    tbody.id = "servicesBody";
+
+    table.appendChild(tbody);
+
+
+    // تأكد أن البيانات Array
+    if (!Array.isArray(data)) {
+        data = [];
+    }
+
+
+    // =====================================
+    // إنشاء الصفوف
+    // =====================================
+
+    data.forEach((service, index) => {
+
+        const tr = document.createElement("tr");
+
+
+        // 1
+        tr.insertCell().textContent =
+            index + 1;
+
+        // 2
+        tr.insertCell().textContent =
+            service.jobNo || "";
+
+        // 3
+        tr.insertCell().textContent =
+            formatDate(service.date);
+
+        // 4
+        tr.insertCell().textContent =
+            service.member ||
+            service.customerName ||
+            service.customer ||
+            "";
+
+        // 5
+        tr.insertCell().textContent =
+            service.mobile ||
+            service.phone ||
+            "";
+
+        // 6
+        tr.insertCell().textContent =
+            service.vehicleNo ||
+            service.plateNumber ||
+            "";
+
+        // 7
+        tr.insertCell().textContent =
+            service.from ||
+            service.fromLocation ||
+            "";
+
+        // 8
+        tr.insertCell().textContent =
+            service.to ||
+            service.toLocation ||
+            "";
+
+        // 9
+        tr.insertCell().textContent =
+            service.vehicleModel ||
+            service.model ||
+            "";
+
+        // 10
+        tr.insertCell().textContent =
+            service.color ||
+            service.vehicleColor ||
+            "";
+
+        // 11
+        tr.insertCell().textContent =
+            formatNumber(service.price);
+
+        // 12
+        tr.insertCell().textContent =
+            formatNumber(service.km);
+
+        // 13
+        tr.insertCell().textContent =
+            service.driver ||
+            service.driverName ||
+            "-";
+
+
+        // 14 Status
+        const statusCell = tr.insertCell();
+
+        statusCell.innerHTML =
+            statusBadge(service.status);
+
+
+        // 15 Actions
+        const actionCell = tr.insertCell();
+
+        actionCell.innerHTML = `
+
+            <div class="d-flex justify-content-center gap-1">
+
+                <button
+                    type="button"
+                    class="btn btn-info btn-sm"
+                    onclick="viewService('${service.id}')">
+
+                    <i class="fa-solid fa-eye"></i>
+
+                </button>
+
+
+                <button
+                    type="button"
+                    class="btn btn-warning btn-sm"
+                    onclick="editService('${service.id}')">
+
+                    <i class="fa-solid fa-pen"></i>
+
+                </button>
+
+
+                <button
+                    type="button"
+                    class="btn btn-success btn-sm"
+                    onclick="assignDriver('${service.id}')">
+
+                    <i class="fa-solid fa-truck"></i>
+
+                </button>
+
+
+                <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    onclick="printService('${service.id}')">
+
+                    <i class="fa-solid fa-print"></i>
+
+                </button>
+
+
+                <button
+                    type="button"
+                    class="btn btn-danger btn-sm"
+                    onclick="deleteService('${service.id}')">
+
+                    <i class="fa-solid fa-trash"></i>
+
+                </button>
+
+            </div>
+
+        `;
+
+
+        // تأكيد
+        if (tr.cells.length !== 15) {
+
+            console.error(
+                "❌ Column count:",
+                tr.cells.length,
+                service
+            );
+
+        }
+
+
+        tbody.appendChild(tr);
+
+    });
+
+
+    // =====================================
+    // تشغيل DataTables
+    // =====================================
+
+    servicesTable =
+        $("#servicesTable").DataTable({
+
+            pageLength: 25,
+
+            scrollX: true,
+
+            autoWidth: false,
+
+            order: [
+                [1, "desc"]
+            ],
+
+            language: {
+
+                search: "بحث:",
+
+                lengthMenu:
+                    "إظهار _MENU_",
+
+                zeroRecords:
+                    "لا توجد خدمات",
+
+                emptyTable:
+                    "لا توجد خدمات مسجلة",
+
+                info:
+                    "عرض _START_ إلى _END_ من أصل _TOTAL_",
+
+                infoEmpty:
+                    "لا توجد بيانات",
+
+                paginate: {
+
+                    previous: "السابق",
+
+                    next: "التالي"
+
+                }
+
+            }
+
+        });
+
+}
+
+// ======================================================
+// SEARCH EVENTS
+// ======================================================
+
+document.addEventListener(
+    "DOMContentLoaded",
+    () => {
+
+        const search =
+            document.getElementById(
+                "search"
+            );
+
+
+        const status =
+            document.getElementById(
+                "statusFilter"
+            );
+
+
+        if (search) {
+
+            search.addEventListener(
+                "input",
+                searchServices
+            );
+
+        }
+
+
+        if (status) {
+
+            status.addEventListener(
+                "change",
+                searchServices
+            );
+
+        }
+
+
+        loadServices();
+
+    }
+);
+
+
+// ======================================================
+// REFRESH
+// ======================================================
+
+async function refreshServices() {
+
+    await loadServices();
+
+}
+
+
+// ======================================================
+// DELETE SERVICE
+// ======================================================
+
+async function deleteService(id) {
+
+    const service =
+        services.find(
+            item =>
+                String(item.id) ===
+                String(id)
+        );
+
+
+    if (!service) {
+
+        alert("الخدمة غير موجودة");
+
+        return;
+
+    }
+
+
+    const confirmed =
+        confirm(
+            `هل تريد حذف الخدمة ${service.jobNo || ""} ؟`
+        );
+
+
+    if (!confirmed) {
+
+        return;
+
+    }
+
+
+    try {
+
+        const response =
+            await fetch(
+                `/api/services/${encodeURIComponent(id)}`,
+                {
+                    method: "DELETE"
+                }
+            );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                `HTTP ${response.status}`
+            );
+
+        }
+
+
+        await loadServices();
+
+
+        alert(
+            "تم حذف الخدمة بنجاح"
+        );
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Delete Service Error:",
+            error
+        );
+
+
+        alert(
+            "تعذر حذف الخدمة"
+        );
+
+    }
+
+}
+
+
+// ======================================================
+// VIEW SERVICE
+// ======================================================
+
+function viewService(id) {
+
+    const service =
+        services.find(
+            item =>
+                String(item.id) ===
+                String(id)
+        );
+
+
+    if (!service) {
+
+        alert("الخدمة غير موجودة");
+
+        return;
+
+    }
+
+
+    alert(
+        [
+            `رقم الخدمة: ${service.jobNo || "-"}`,
+            `العميل: ${service.member || service.customerName || "-"}`,
+            `الهاتف: ${service.mobile || service.phone || "-"}`,
+            `السيارة: ${service.vehicleNo || "-"}`,
+            `السائق: ${service.driver || "-"}`,
+            `الحالة: ${service.status || "-"}`,
+            `السعر: ${service.price || 0}`
+        ].join("\n")
+    );
+
+}
+
+
+// ======================================================
+// EDIT SERVICE
+// ======================================================
+
+function editService(id) {
+
+    const service =
+        services.find(
+            item =>
+                String(item.id) ===
+                String(id)
+        );
+
+
+    if (!service) {
+
+        alert("الخدمة غير موجودة");
+
+        return;
+
+    }
+
+
+    /*
+     * إذا كان لديك Modal الخدمة السابق
+     * سيتم تعبئته تلقائيًا
+     */
+
+    const fields = {
+
+        jobNo:
+            service.jobNo,
+
+        serviceDate:
+            service.date,
+
+        mobile:
+            service.mobile || service.phone,
+
+        vehicleNo:
+            service.vehicleNo,
+
+        vehicleModel:
+            service.vehicleModel,
+
+        vehicleColor:
+            service.color,
+
+        fromLocation:
+            service.from,
+
+        toLocation:
+            service.to,
+
+        km:
+            service.km,
+
+        price:
+            service.price,
+
+        notes:
+            service.notes,
+
+        serviceStatus:
+            service.status,
+
+        serviceType:
+            service.serviceType
+
+    };
+
+
+    Object.entries(fields)
+        .forEach(
+            ([id, value]) => {
+
+                const element =
+                    document.getElementById(id);
+
+
+                if (element &&
+                    value !== undefined &&
+                    value !== null) {
+
+                    element.value =
+                        value;
+
+                }
+
+            }
+        );
+
+
+    const jobNo =
+        document.getElementById(
+            "jobNo"
+        );
+
+
+    if (jobNo) {
+
+        jobNo.dataset.id =
+            service.id;
+
+    }
+
+
+    const modalElement =
+        document.getElementById(
+            "serviceModal"
+        );
+
+
+    if (
+        modalElement &&
+        typeof bootstrap !==
+            "undefined"
+    ) {
+
+        bootstrap.Modal
+            .getOrCreateInstance(
+                modalElement
+            )
+            .show();
+
+    }
+
+}
+
+
+// ======================================================
+// ASSIGN DRIVER
+// ======================================================
+
+async function assignDriver(id) {
+
+    const service =
+        services.find(
+            item =>
+                String(item.id) ===
+                String(id)
+        );
+
+
+    if (!service) {
+
+        alert("الخدمة غير موجودة");
+
+        return;
+
+    }
+
+
+    const driver =
+        prompt(
+            "أدخل اسم السائق:"
+        );
+
+
+    if (!driver) {
+
+        return;
+
+    }
+
+
+    try {
+
+        const response =
+            await fetch(
+                `/api/services/${encodeURIComponent(id)}`,
+                {
+
+                    method: "PUT",
+
+                    headers: {
+
+                        "Content-Type":
+                            "application/json"
+
+                    },
+
+                    body:
+                        JSON.stringify({
+
+                            driver: driver,
+
+                            status:
+                                "Assigned"
+
+                        })
+
+                }
+            );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                `HTTP ${response.status}`
+            );
+
+        }
+
+
+        await loadServices();
+
+
+        alert(
+            "تم تعيين السائق"
+        );
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Assign Driver Error:",
+            error
+        );
+
+
+        alert(
+            "تعذر تعيين السائق"
+        );
+
+    }
+
+}
+
+
+// ======================================================
+// PRINT SERVICE
+// ======================================================
+
+function printService(id) {
+
+    const service =
+        services.find(
+            item =>
+                String(item.id) ===
+                String(id)
+        );
+
+
+    if (!service) {
+
+        alert("الخدمة غير موجودة");
+
+        return;
+
+    }
+
+
+    const printWindow =
+        window.open(
+            "",
+            "_blank"
+        );
+
+
+    printWindow.document.write(`
+
+        <!DOCTYPE html>
+
+        <html lang="ar" dir="rtl">
+
+        <head>
+
+            <meta charset="UTF-8">
+
+            <title>
+                Service ${safe(service.jobNo)}
+            </title>
+
+            <style>
+
+                body {
+                    font-family: Arial;
+                    padding: 30px;
+                }
+
+                h2 {
+                    text-align:center;
+                }
+
+                table {
+                    width:100%;
+                    border-collapse:collapse;
+                    margin-top:20px;
+                }
+
+                td {
+                    border:1px solid #999;
+                    padding:10px;
+                }
+
+                td:first-child {
+                    font-weight:bold;
+                    width:30%;
+                }
+
+            </style>
+
+        </head>
+
+        <body>
+
+            <h2>
+                تقرير الخدمة
+            </h2>
+
+            <table>
+
+                <tr>
+                    <td>Job No</td>
+                    <td>${safe(service.jobNo)}</td>
+                </tr>
+
+                <tr>
+                    <td>التاريخ</td>
+                    <td>${safe(service.date)}</td>
+                </tr>
+
+                <tr>
+                    <td>العميل</td>
+                    <td>${safe(service.member || service.customerName)}</td>
+                </tr>
+
+                <tr>
+                    <td>الهاتف</td>
+                    <td>${safe(service.mobile || service.phone)}</td>
+                </tr>
+
+                <tr>
+                    <td>السيارة</td>
+                    <td>${safe(service.vehicleNo)}</td>
+                </tr>
+
+                <tr>
+                    <td>الموديل</td>
+                    <td>${safe(service.vehicleModel)}</td>
+                </tr>
+
+                <tr>
+                    <td>من</td>
+                    <td>${safe(service.from)}</td>
+                </tr>
+
+                <tr>
+                    <td>إلى</td>
+                    <td>${safe(service.to)}</td>
+                </tr>
+
+                <tr>
+                    <td>السائق</td>
+                    <td>${safe(service.driver)}</td>
+                </tr>
+
+                <tr>
+                    <td>السعر</td>
+                    <td>${safe(service.price)}</td>
+                </tr>
+
+                <tr>
+                    <td>الحالة</td>
+                    <td>${safe(service.status)}</td>
+                </tr>
+
+            </table>
+
+            <script>
+
+                window.onload = function() {
+
+                    window.print();
+
+                };
+
+            <\/script>
+
+        </body>
+
+        </html>
+
+    `);
+
+
+    printWindow.document.close();
+
+}
+
+
+// ======================================================
+// HELPERS
+// ======================================================
+
+function normalizeStatus(value) {
+
+    const status =
+        String(value || "")
+            .trim()
+            .toLowerCase();
+
+
+    if (
+        status === "canceled"
+    ) {
+
+        return "cancelled";
+
+    }
+
+
+    if (
+        status === "onroute"
+    ) {
+
+        return "on route";
+
+    }
+
+
+    return status;
+
+}
+
+
+function setText(id, value) {
+
+    const element =
+        document.getElementById(id);
+
+
+    if (element) {
+
+        element.textContent =
+            value;
+
+    }
+
+}
+
+
+function formatNumber(value) {
+
+    if (
+        value === undefined ||
+        value === null ||
+        value === ""
+    ) {
+
+        return "0";
+
+    }
+
+
+    const number =
+        Number(value);
+
+
+    if (
+        Number.isNaN(number)
+    ) {
+
+        return safe(value);
+
+    }
+
+
+    return number.toLocaleString(
+        "en-US"
+    );
+
+}
+
+
+function formatDate(value) {
+
+    if (!value) {
+
+        return "";
+
+    }
+
+
+    return String(value);
+
+}
+
+
+function safe(value) {
+
+    if (
+        value === undefined ||
+        value === null
+    ) {
+
+        return "";
+
+    }
+
+
+    return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+
+}
+
+
+function escapeAttr(value) {
+
+    return String(value ?? "")
+        .replaceAll("\\", "\\\\")
+        .replaceAll("'", "\\'");
+
+}

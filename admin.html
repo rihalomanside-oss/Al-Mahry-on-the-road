@@ -1,0 +1,5875 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+<title>لوحة الإدارة</title>
+
+<!-- ===== Socket.IO ===== -->
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+/* ===== SERVICES ===== */
+
+let services = JSON.parse(
+    localStorage.getItem('services') || '[]'
+);
+
+let servicesData = services;
+
+
+let dataTablesPromise = null;
+
+function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+        const existing = document.querySelector(`script[data-lazy-src="${src}"]`);
+        if (existing) {
+            if (existing.dataset.loaded === "1") return resolve();
+            existing.addEventListener("load", resolve, { once:true });
+            existing.addEventListener("error", reject, { once:true });
+            return;
+        }
+        const script = document.createElement("script");
+        script.src = src;
+        script.async = false;
+        script.dataset.lazySrc = src;
+        script.onload = () => { script.dataset.loaded = "1"; resolve(); };
+        script.onerror = reject;
+        document.head.appendChild(script);
+    });
+}
+
+async function ensureDataTablesLoaded() {
+    if (window.jQuery && jQuery.fn.DataTable) return true;
+    if (!dataTablesPromise) {
+        const css1 = document.createElement("link");
+        css1.rel = "stylesheet";
+        css1.href = "https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css";
+        document.head.appendChild(css1);
+        const css2 = document.createElement("link");
+        css2.rel = "stylesheet";
+        css2.href = "https://cdn.datatables.net/buttons/2.4.2/css/buttons.dataTables.min.css";
+        document.head.appendChild(css2);
+
+        dataTablesPromise = (async () => {
+            await loadScriptOnce("https://code.jquery.com/jquery-3.7.1.min.js");
+            await loadScriptOnce("https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js");
+            await loadScriptOnce("https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js");
+            await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js");
+            await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js");
+            await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js");
+            await loadScriptOnce("https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js");
+            await loadScriptOnce("https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js");
+            await loadScriptOnce("https://cdn.datatables.net/buttons/2.4.2/js/buttons.colVis.min.js");
+            return true;
+        })().catch(err => {
+            console.error("DataTables failed to load:", err);
+            dataTablesPromise = null;
+            return false;
+        });
+    }
+    return dataTablesPromise;
+}
+
+async function openServices() {
+    const modal = new bootstrap.Modal(document.getElementById("servicesModal"));
+    modal.show();
+    await ensureDataTablesLoaded();
+    renderServices();
+}
+function closeServices(){
+
+    bootstrap.Modal
+    .getInstance(
+        document.getElementById("servicesModal")
+    )
+    .hide();
+
+}
+
+function addService() {
+    const service = {
+        jobNo: document.getElementById('jobNo').value,
+        date: document.getElementById('jobDate').value,
+        memberNo: document.getElementById('memberNo').value,
+        mobile: document.getElementById('mobile').value,
+        vehicleNo: document.getElementById('vehicleNo').value,
+        from: document.getElementById('fromLocation').value,
+        to: document.getElementById('toLocation').value,
+        vehicleModel: document.getElementById('vehicleModel').value,
+        color: document.getElementById('vehicleColor').value,
+        price: document.getElementById('price').value,
+        km: document.getElementById('km').value
+    };
+
+    services.push(service);
+    localStorage.setItem('services', JSON.stringify(services));
+    renderServices();
+}
+</script>
+<!-- ===== Leaflet ===== -->
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:#0f172a;
+    font-family:tahoma;
+    height:100vh;
+    overflow:hidden;
+    display:flex;
+    color:#fff;
+}
+
+::-webkit-scrollbar{
+    width:8px;
+}
+
+::-webkit-scrollbar-thumb{
+    background:#d4af37;
+    border-radius:20px;
+}
+
+/* ===== Sidebar ===== */
+
+.sidebar{
+    width:320px;
+    background:#111827;
+    overflow:auto;
+    border-left:2px solid #d4af37;
+}
+
+.order{
+    padding:15px;
+    border-bottom:1px solid rgba(255,255,255,.06);
+    cursor:pointer;
+    transition:.25s;
+    position:relative;
+}
+
+.order::before{
+    content:'';
+    position:absolute;
+    right:0;
+    top:0;
+    width:4px;
+    height:100%;
+    background:#d4af37;
+    opacity:0;
+    transition:.25s;
+}
+
+.order:hover::before,
+.order.active::before{
+    opacity:1;
+}
+
+.order:hover{
+    background:#1f2937;
+}
+
+.active{
+    background:#374151;
+}
+
+.unread{
+    background:red;
+    color:#fff;
+    padding:2px 8px;
+    border-radius:20px;
+    font-size:12px;
+}
+
+/* ===== Chat ===== */
+
+.chat-area{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+}
+
+/* ===== Header ===== */
+
+.header{
+    background:#111827;
+    border-bottom:2px solid #d4af37;
+    padding:15px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+}
+
+#clientLocation{
+    color:#facc15;
+}
+
+/* ===== Messages ===== */
+
+.messages{
+    flex:1;
+    overflow:auto;
+    padding:20px;
+    background:
+    linear-gradient(
+    rgba(255,255,255,.92),
+    rgba(255,255,255,.92)
+    ),
+    url('https://www.transparenttextures.com/patterns/cubes.png');
+    color:#000;
+}
+
+.msg{
+    max-width:75%;
+    padding:12px 14px;
+    border-radius:18px;
+    margin:10px 0;
+    line-height:1.7;
+    animation:fade .25s ease;
+    box-shadow:0 2px 10px rgba(0,0,0,.08);
+    word-break:break-word;
+}
+
+.client{
+    background:#fff;
+    margin-right:auto;
+    border-bottom-right-radius:6px;
+}
+
+.admin{
+    background:#dcfce7;
+    margin-left:auto;
+    border-bottom-left-radius:6px;
+}
+
+.msg-time{
+    margin-top:6px;
+    font-size:11px;
+    opacity:.6;
+}
+
+@keyframes fade{
+
+from{
+opacity:0;
+transform:translateY(10px);
+}
+
+to{
+opacity:1;
+transform:translateY(0);
+}
+
+}
+
+img{
+    max-width:220px;
+    border-radius:12px;
+}
+
+audio{
+    width:220px;
+}
+
+iframe{
+    border:none;
+    border-radius:12px;
+}
+
+#typingBox{
+    background:#fff;
+    color:#555;
+    padding:8px 16px;
+    font-size:13px;
+}
+
+#emojiBox{
+    background:#fff;
+    border-top:1px solid #ddd;
+    padding:10px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+}
+
+#emojiBox span{
+    font-size:24px;
+    cursor:pointer;
+    transition:.2s;
+}
+
+#emojiBox span:hover{
+    transform:scale(1.2);
+}
+
+.controls{
+    background:#fff;
+    border-top:1px solid #ddd;
+    padding:12px;
+    display:flex;
+    gap:8px;
+}
+
+.controls input{
+    flex:1;
+    padding:12px;
+    border-radius:14px;
+    border:1px solid #ccc;
+    outline:none;
+}
+
+button{
+    background:
+    linear-gradient(
+    135deg,
+    #facc15,
+    #d4af37
+    );
+    border:none;
+    padding:10px 14px;
+    border-radius:14px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+button:hover{
+    transform:scale(1.04);
+}
+
+#recordBtn.recording{
+    background:#ef4444;
+    color:#fff;
+}
+
+#searchBox{
+    position:absolute;
+    top:10px;
+    left:10px;
+    display:flex;
+    gap:6px;
+    z-index:999;
+}
+
+#searchInput{
+    display:none;
+    width:180px;
+    padding:10px;
+    border:none;
+    border-radius:12px;
+}
+
+#topNotify{
+    position:fixed;
+    top:20px;
+    left:50%;
+    transform:translateX(-50%);
+    background:#111827;
+    color:#fff;
+    padding:12px 18px;
+    border-radius:14px;
+    z-index:999999;
+    display:none;
+}
+
+#mapModal{
+    position:fixed;
+    inset:0;
+    background:#0f172a;
+    z-index:999999;
+    display:none;
+    flex-direction:column;
+}
+
+#mapHeader{
+    height:70px;
+    background:#111827;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 20px;
+    border-bottom:2px solid #d4af37;
+}
+
+#driversMap{
+    flex:1;
+}
+
+@media(max-width:768px){
+
+.sidebar{
+    width:110px;
+}
+
+.order{
+    font-size:12px;
+}
+
+.msg{
+    max-width:90%;
+}
+
+.controls{
+    flex-wrap:wrap;
+}
+
+.controls input{
+    width:100%;
+}
+
+}
+
+/* =========================================================
+   SERVICES - BRIGHT & MODERN DESIGN
+========================================================= */
+
+#servicesModal .modal-dialog {
+    max-width: 98%;
+}
+
+#servicesModal .modal-content {
+    border: 0;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.20);
+}
+
+/* Header */
+#servicesModal .modal-header {
+    background: linear-gradient(135deg, #0d6efd, #00b4d8);
+    color: #fff;
+    border: 0;
+    padding: 16px 22px;
+}
+
+#servicesModal .modal-title {
+    font-size: 20px;
+    font-weight: 800;
+}
+
+/* Body */
+#servicesModal .modal-body {
+    background: #f4f8fc;
+    padding: 18px;
+}
+
+/* Services table container */
+#servicesTable_wrapper {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 15px;
+    box-shadow: 0 5px 20px rgba(13, 110, 253, 0.08);
+}
+
+/* Toolbar */
+.services-toolbar {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+}
+
+/* Buttons */
+.services-toolbar .dt-buttons {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.services-toolbar .dt-button {
+    border: 0 !important;
+    border-radius: 8px !important;
+    padding: 7px 12px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    color: #fff !important;
+    background: #0d6efd !important;
+    box-shadow: 0 3px 8px rgba(13, 110, 253, .18) !important;
+    transition: all .2s ease;
+}
+
+.services-toolbar .dt-button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+}
+
+/* Different button colors */
+.services-toolbar .buttons-copy {
+    background: #6f42c1 !important;
+}
+
+.services-toolbar .buttons-csv {
+    background: #198754 !important;
+}
+
+.services-toolbar .buttons-excel {
+    background: #20c997 !important;
+}
+
+.services-toolbar .buttons-pdf {
+    background: #dc3545 !important;
+}
+
+.services-toolbar .buttons-print {
+    background: #0dcaf0 !important;
+}
+
+.services-toolbar .buttons-colvis {
+    background: #343a40 !important;
+}
+
+/* Search */
+.services-toolbar .dataTables_filter {
+    margin-left: auto;
+}
+
+.services-toolbar .dataTables_filter label {
+    font-weight: 700;
+    color: #495057;
+}
+
+.services-toolbar .dataTables_filter input {
+    border: 2px solid #dce6f2 !important;
+    border-radius: 9px !important;
+    padding: 6px 10px !important;
+    outline: none;
+}
+
+.services-toolbar .dataTables_filter input:focus {
+    border-color: #0d6efd !important;
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, .12);
+}
+
+/* Table */
+#servicesTable {
+    width: 100% !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    font-size: 12px;
+}
+
+/* Header */
+#servicesTable thead th {
+    background: linear-gradient(
+        135deg,
+        #0d6efd,
+        #0099cc
+    ) !important;
+
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    white-space: nowrap;
+    padding: 12px 9px !important;
+    border: 0 !important;
+}
+
+/* Rounded header */
+#servicesTable thead th:first-child {
+    border-radius: 10px 0 0 0;
+}
+
+#servicesTable thead th:last-child {
+    border-radius: 0 10px 0 0;
+}
+
+/* Rows */
+#servicesTable tbody tr {
+    background: #ffffff;
+    transition: all .18s ease;
+}
+
+#servicesTable tbody tr:nth-child(even) {
+    background: #f7fbff;
+}
+
+#servicesTable tbody tr:hover {
+    background: #e8f4ff !important;
+    transform: scale(1.002);
+}
+
+/* Cells */
+#servicesTable tbody td {
+    padding: 10px 9px !important;
+    vertical-align: middle;
+    border-bottom: 1px solid #e7edf4 !important;
+    white-space: nowrap;
+}
+
+/* Job No */
+#servicesTable tbody td:first-child strong {
+    display: inline-block;
+    background: #e7f1ff;
+    color: #0d6efd;
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-weight: 800;
+}
+
+/* Price */
+#servicesTable .service-price {
+    display: inline-block;
+    background: #d1f7e5;
+    color: #087443;
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-weight: 800;
+}
+
+/* Options button */
+#servicesTable .dropdown-toggle {
+    background: linear-gradient(
+        135deg,
+        #0d6efd,
+        #0056d6
+    ) !important;
+
+    border: 0 !important;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 10px;
+}
+
+/* Options menu */
+#servicesTable .dropdown-menu {
+    border: 0;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.15);
+    overflow: hidden;
+}
+
+#servicesTable .dropdown-item {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 9px 14px;
+}
+
+#servicesTable .dropdown-item:hover {
+    background: #eaf4ff;
+    color: #0d6efd;
+}
+
+/* Footer */
+.services-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 15px;
+    color: #495057;
+    font-size: 12px;
+}
+
+/* Pagination */
+#servicesTable_wrapper .paginate_button {
+    border-radius: 7px !important;
+    margin: 2px !important;
+    border: 0 !important;
+}
+
+#servicesTable_wrapper .paginate_button.current {
+    background: #0d6efd !important;
+    color: #fff !important;
+    border: 0 !important;
+}
+
+#servicesTable_wrapper .paginate_button:hover {
+    background: #0d6efd !important;
+    color: #fff !important;
+}
+
+/* Length selector */
+#servicesTable_wrapper select {
+    border: 2px solid #dce6f2;
+    border-radius: 7px;
+    padding: 4px 8px;
+}
+
+/* Column visibility menu */
+.dt-button-collection {
+    border: 0 !important;
+    border-radius: 12px !important;
+    padding: 7px !important;
+    box-shadow: 0 12px 35px rgba(0,0,0,.18) !important;
+}
+
+.dt-button-collection .dt-button {
+    border-radius: 7px !important;
+    margin: 2px !important;
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+
+    #servicesModal .modal-dialog {
+        max-width: 100%;
+        margin: 5px;
+    }
+
+    #servicesModal .modal-body {
+        padding: 8px;
+    }
+
+    #servicesTable_wrapper {
+        padding: 8px;
+    }
+
+    .services-toolbar {
+        display: block !important;
+    }
+
+    .services-toolbar .dt-buttons {
+        margin-bottom: 10px;
+    }
+
+    .services-toolbar .dataTables_filter {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    .services-toolbar .dataTables_filter input {
+        width: 100%;
+        margin: 5px 0 !important;
+    }
+
+}
+
+/* ==========================================
+   SERVICE DETAILS
+========================================== */
+
+.service-details-modal {
+    border: none;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 15px 45px rgba(0,0,0,.25);
+}
+
+
+/* Header */
+
+.service-details-modal .modal-header {
+    background: linear-gradient(
+        135deg,
+        #0d6efd,
+        #6610f2
+    );
+    color: #fff;
+    border: none;
+    padding: 18px 22px;
+}
+
+.service-details-modal .modal-title {
+    font-weight: 800;
+    font-size: 21px;
+}
+
+.service-details-modal .modal-header small {
+    color: #e8f1ff;
+    font-weight: 600;
+}
+
+
+/* Body */
+
+.service-details-modal .modal-body {
+    background: #f5f7fb;
+    padding: 22px;
+}
+
+
+/* Cards */
+
+.service-details-modal .details-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 18px;
+    height: 100%;
+    border-left: 5px solid #0d6efd;
+    box-shadow: 0 5px 18px rgba(0,0,0,.08);
+    transition: .25s;
+}
+
+.service-details-modal .details-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 9px 25px rgba(0,0,0,.13);
+}
+
+
+/* Card Titles */
+
+.service-details-modal .details-card h6 {
+    font-weight: 800;
+    margin-bottom: 15px;
+    color: #212529;
+    font-size: 16px;
+}
+
+
+/* Different card colors */
+
+.service-details-modal .col-md-6:nth-child(1) .details-card {
+    border-left-color: #0d6efd;
+}
+
+.service-details-modal .col-md-6:nth-child(2) .details-card {
+    border-left-color: #198754;
+}
+
+.service-details-modal .col-md-6:nth-child(3) .details-card {
+    border-left-color: #fd7e14;
+}
+
+.service-details-modal .col-md-6:nth-child(4) .details-card {
+    border-left-color: #6f42c1;
+}
+
+.service-details-modal .col-12 .details-card {
+    border-left-color: #20c997;
+}
+
+
+/* Rows */
+
+.service-details-modal .details-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #edf0f5;
+    gap: 15px;
+}
+
+.service-details-modal .details-row:last-child {
+    border-bottom: none;
+}
+
+.service-details-modal .details-row span {
+    color: #6c757d;
+    font-weight: 600;
+}
+
+.service-details-modal .details-row strong {
+    color: #212529;
+    font-weight: 800;
+    text-align: right;
+}
+
+
+/* Location */
+
+.service-details-modal .location-box {
+    padding: 16px;
+    border-radius: 12px;
+    min-height: 75px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+}
+
+.service-details-modal .from-location {
+    background: #e8f3ff;
+    border: 1px solid #b6d7ff;
+}
+
+.service-details-modal .to-location {
+    background: #e9f8ef;
+    border: 1px solid #b9e6c8;
+}
+
+.service-details-modal .location-box span {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.service-details-modal .from-location span {
+    color: #0d6efd;
+}
+
+.service-details-modal .to-location span {
+    color: #198754;
+}
+
+.service-details-modal .location-box strong {
+    font-size: 16px;
+    color: #212529;
+}
+
+
+/* Price */
+
+.service-details-modal .big-value {
+    background: linear-gradient(
+        135deg,
+        #198754,
+        #20c997
+    );
+    color: #fff;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    font-size: 24px;
+    font-weight: 900;
+}
+
+
+/* KM */
+
+.service-details-modal .col-md-4:nth-last-child(2) .big-value {
+    background: linear-gradient(
+        135deg,
+        #0d6efd,
+        #0dcaf0
+    );
+}
+
+
+/* Created */
+
+.service-details-modal .small-value {
+    background: linear-gradient(
+        135deg,
+        #6f42c1,
+        #d63384
+    );
+    font-size: 16px;
+}
+
+
+/* Footer */
+
+.service-details-modal .modal-footer {
+    background: #fff;
+    border-top: 1px solid #e9ecef;
+    padding: 14px 22px;
+}
+
+.service-details-modal .modal-footer .btn-secondary {
+    background: #495057;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 20px;
+}
+
+.service-details-modal .modal-footer .btn-secondary:hover {
+    background: #212529;
+}
+
+/* =========================================================
+   SERVICES PAGE
+   LUXURY PREMIUM + CORPORATE PRO
+   ========================================================= */
+
+:root {
+    --lux-black: #171717;
+    --lux-black-2: #222222;
+    --lux-dark: #292929;
+    --lux-gray: #3a3a3a;
+    --lux-bg: #eeeeee;
+    --lux-bg-2: #e3e3e3;
+
+    --lux-gold: #d4af37;
+    --lux-gold-light: #f3d675;
+    --lux-gold-dark: #9d7c18;
+
+    --lux-white: #ffffff;
+    --lux-text: #202020;
+    --lux-muted: #777777;
+
+    --lux-shadow:
+        0 8px 25px rgba(0,0,0,.12);
+
+    --lux-gold-shadow:
+        0 0 12px rgba(212,175,55,.28);
+}
+
+
+/* =========================================================
+   SERVICES MAIN BACKGROUND
+   ========================================================= */
+
+#servicesModal .modal-content,
+.services-modal,
+#servicesSection {
+
+    background:
+        linear-gradient(
+            135deg,
+            #eeeeee 0%,
+            #e5e5e5 50%,
+            #dcdcdc 100%
+        ) !important;
+
+    color: var(--lux-text);
+
+}
+
+
+/* =========================================================
+   SERVICES MODAL HEADER
+   ========================================================= */
+
+#servicesModal .modal-header {
+
+    background:
+        linear-gradient(
+            135deg,
+            #111111,
+            #242424
+        ) !important;
+
+    border-bottom:
+        2px solid var(--lux-gold) !important;
+
+    color: white;
+
+    box-shadow:
+        0 4px 18px rgba(0,0,0,.25);
+
+}
+
+
+#servicesModal .modal-header h4 {
+
+    color: var(--lux-gold-light);
+
+    font-weight: 700;
+
+    letter-spacing: .4px;
+
+}
+
+
+/* Close */
+
+#servicesModal .modal-header .btn-danger {
+
+    background: #8f1d1d !important;
+
+    border: 1px solid #b52a2a !important;
+
+    transition: .25s;
+
+}
+
+
+#servicesModal .modal-header .btn-danger:hover {
+
+    transform: scale(1.06);
+
+    box-shadow:
+        0 0 12px rgba(220,50,50,.4);
+
+}
+
+
+/* =========================================================
+   DASHBOARD CARDS
+   ========================================================= */
+
+#servicesModal .card {
+
+    border: 0 !important;
+
+    border-radius: 12px !important;
+
+    overflow: hidden;
+
+    box-shadow:
+        0 6px 18px rgba(0,0,0,.12);
+
+    transition:
+        transform .25s ease,
+        box-shadow .25s ease;
+
+}
+
+
+#servicesModal .card:hover {
+
+    transform:
+        translateY(-3px);
+
+    box-shadow:
+        0 10px 25px rgba(0,0,0,.18);
+
+}
+
+
+/* Total */
+
+#servicesModal .bg-primary {
+
+    background:
+        linear-gradient(
+            135deg,
+            #242424,
+            #3a3a3a
+        ) !important;
+
+    border-left:
+        4px solid var(--lux-gold) !important;
+
+}
+
+
+/* Pending */
+
+#servicesModal .bg-warning {
+
+    background:
+        linear-gradient(
+            135deg,
+            #b99327,
+            #d4af37
+        ) !important;
+
+    color: #111 !important;
+
+}
+
+
+/* Assigned */
+
+#servicesModal .bg-info {
+
+    background:
+        linear-gradient(
+            135deg,
+            #39444d,
+            #596873
+        ) !important;
+
+}
+
+
+/* Completed */
+
+#servicesModal .bg-success {
+
+    background:
+        linear-gradient(
+            135deg,
+            #1f5b43,
+            #287553
+        ) !important;
+
+}
+
+
+/* Cancelled */
+
+#servicesModal .bg-danger {
+
+    background:
+        linear-gradient(
+            135deg,
+            #702323,
+            #9d3030
+        ) !important;
+
+}
+
+
+/* Revenue */
+
+#servicesModal .bg-dark {
+
+    background:
+        linear-gradient(
+            135deg,
+            #111111,
+            #292929
+        ) !important;
+
+    border:
+        1px solid rgba(212,175,55,.35) !important;
+
+}
+
+
+/* Dashboard numbers */
+
+#servicesModal .card h3 {
+
+    font-weight: 800;
+
+    text-shadow:
+        0 1px 2px rgba(0,0,0,.25);
+
+}
+
+
+/* =========================================================
+   SERVICE FILTER BUTTONS
+   ========================================================= */
+
+#servicesModal .service-filter,
+#servicesModal .filter-btn {
+
+    background: #292929 !important;
+
+    color: #eeeeee !important;
+
+    border:
+        1px solid #555 !important;
+
+    border-radius: 8px;
+
+    transition:
+        all .25s ease;
+
+}
+
+
+#servicesModal .service-filter:hover,
+#servicesModal .filter-btn:hover {
+
+    background:
+        linear-gradient(
+            135deg,
+            #c29b2e,
+            #e0bd4f
+        ) !important;
+
+    color: #111 !important;
+
+    border-color:
+        var(--lux-gold) !important;
+
+    transform:
+        translateY(-2px);
+
+    box-shadow:
+        var(--lux-gold-shadow);
+
+}
+
+
+/* =========================================================
+   NEW SERVICE BUTTON
+   ========================================================= */
+
+#servicesModal button[onclick="showAddService()"] {
+
+    background:
+        linear-gradient(
+            135deg,
+            #b89022,
+            #e0c052
+        ) !important;
+
+    color: #111 !important;
+
+    border:
+        1px solid #f0d878 !important;
+
+    font-weight: 700;
+
+    border-radius: 8px;
+
+    box-shadow:
+        0 4px 12px rgba(0,0,0,.18);
+
+    transition:
+        all .25s ease;
+
+}
+
+
+#servicesModal button[onclick="showAddService()"]:hover {
+
+    transform:
+        translateY(-2px);
+
+    box-shadow:
+        0 0 18px rgba(212,175,55,.45);
+
+}
+
+
+/* =========================================================
+   SERVICES TABLE CONTAINER
+   ========================================================= */
+
+#servicesModal .table-responsive {
+
+    background: #f5f5f5;
+
+    border-radius: 12px;
+
+    padding: 8px;
+
+    box-shadow:
+        0 6px 20px rgba(0,0,0,.10);
+
+}
+
+
+/* =========================================================
+   SERVICES TABLE
+   ========================================================= */
+
+#servicesModal table.dataTable {
+
+    border-collapse:
+        separate !important;
+
+    border-spacing:
+        0 5px !important;
+
+    color:
+        var(--lux-text) !important;
+
+}
+
+
+/* Table Header */
+
+#servicesModal table.dataTable thead th {
+
+    background:
+        linear-gradient(
+            135deg,
+            #181818,
+            #292929
+        ) !important;
+
+    color:
+        var(--lux-gold-light) !important;
+
+    border: 0 !important;
+
+    font-weight: 700;
+
+    white-space: nowrap;
+
+    padding:
+        13px 10px !important;
+
+}
+
+
+/* First header */
+
+#servicesModal table.dataTable thead th:first-child {
+
+    border-radius:
+        8px 0 0 8px;
+
+}
+
+
+/* Last header */
+
+#servicesModal table.dataTable thead th:last-child {
+
+    border-radius:
+        0 8px 8px 0;
+
+}
+
+
+/* Table body */
+
+#servicesModal table.dataTable tbody tr {
+
+    background:
+        #ffffff !important;
+
+    box-shadow:
+        0 2px 8px rgba(0,0,0,.06);
+
+    transition:
+        all .2s ease;
+
+}
+
+
+/* Hover */
+
+#servicesModal table.dataTable tbody tr:hover {
+
+    background:
+        #fffaf0 !important;
+
+    box-shadow:
+        0 4px 15px rgba(212,175,55,.18);
+
+    transform:
+        translateY(-1px);
+
+}
+
+
+/* Cells */
+
+#servicesModal table.dataTable tbody td {
+
+    border: 0 !important;
+
+    padding:
+        11px 9px !important;
+
+    color:
+        #292929 !important;
+
+    vertical-align:
+        middle !important;
+
+}
+
+
+/* Job Number */
+
+#servicesModal table.dataTable tbody td:first-child strong {
+
+    color:
+        var(--lux-gold-dark);
+
+    font-weight:
+        800;
+
+}
+
+
+/* Price */
+
+#servicesModal .service-price {
+
+    color:
+        #9a7411 !important;
+
+    font-weight:
+        800;
+
+}
+
+
+/* =========================================================
+   OPTIONS BUTTON
+   ========================================================= */
+
+#servicesModal .dropdown-toggle {
+
+    background:
+        linear-gradient(
+            135deg,
+            #b88f24,
+            #d4af37
+        ) !important;
+
+    color:
+        #111 !important;
+
+    border:
+        1px solid #e5c85e !important;
+
+    font-weight:
+        700;
+
+    border-radius:
+        7px;
+
+    transition:
+        all .25s ease;
+
+}
+
+
+#servicesModal .dropdown-toggle:hover {
+
+    background:
+        linear-gradient(
+            135deg,
+            #d4af37,
+            #f1d66d
+        ) !important;
+
+    box-shadow:
+        0 0 14px rgba(212,175,55,.45);
+
+    transform:
+        translateY(-1px);
+
+}
+
+
+/* =========================================================
+   OPTIONS DROPDOWN
+   ========================================================= */
+
+#servicesModal .dropdown-menu {
+
+    background:
+        #202020 !important;
+
+    border:
+        1px solid rgba(212,175,55,.45) !important;
+
+    border-radius:
+        10px !important;
+
+    padding:
+        6px !important;
+
+    box-shadow:
+        0 12px 30px rgba(0,0,0,.28);
+
+}
+
+
+/* Dropdown items */
+
+#servicesModal .dropdown-menu .dropdown-item {
+
+    color:
+        #eeeeee !important;
+
+    border-radius:
+        7px;
+
+    padding:
+        9px 12px;
+
+    transition:
+        all .2s ease;
+
+}
+
+
+/* View */
+
+#servicesModal .dropdown-menu .dropdown-item:first-child:hover {
+
+    background:
+        #1769aa !important;
+
+    color:
+        #fff !important;
+
+}
+
+
+/* Edit */
+
+#servicesModal .dropdown-menu .option-edit:hover {
+
+    background:
+        linear-gradient(
+            135deg,
+            #b89022,
+            #d4af37
+        ) !important;
+
+    color:
+        #111 !important;
+
+}
+
+
+/* Delete */
+
+#servicesModal .dropdown-menu .text-danger:hover {
+
+    background:
+        #8d2929 !important;
+
+    color:
+        white !important;
+
+}
+
+
+/* Divider */
+
+#servicesModal .dropdown-divider {
+
+    border-color:
+        rgba(255,255,255,.12);
+
+}
+
+
+/* =========================================================
+   DATATABLE BUTTONS
+   ========================================================= */
+
+#servicesModal .dt-buttons {
+
+    display:
+        flex;
+
+    gap:
+        6px;
+
+    flex-wrap:
+        wrap;
+
+}
+
+
+#servicesModal .dt-button {
+
+    background:
+        #292929 !important;
+
+    color:
+        #eeeeee !important;
+
+    border:
+        1px solid #555 !important;
+
+    border-radius:
+        7px !important;
+
+    padding:
+        6px 12px !important;
+
+    transition:
+        all .2s ease;
+
+}
+
+
+#servicesModal .dt-button:hover {
+
+    background:
+        linear-gradient(
+            135deg,
+            #b89022,
+            #d4af37
+        ) !important;
+
+    color:
+        #111 !important;
+
+    border-color:
+        var(--lux-gold) !important;
+
+    box-shadow:
+        0 0 12px rgba(212,175,55,.35);
+
+    transform:
+        translateY(-1px);
+
+}
+
+
+/* =========================================================
+   DATATABLE SEARCH
+   ========================================================= */
+
+#servicesModal .dataTables_filter input {
+
+    background:
+        #ffffff !important;
+
+    border:
+        1px solid #b9b9b9 !important;
+
+    border-radius:
+        7px;
+
+    padding:
+        7px 12px;
+
+    color:
+        #222 !important;
+
+    transition:
+        all .25s ease;
+
+}
+
+
+#servicesModal .dataTables_filter input:focus {
+
+    border-color:
+        var(--lux-gold) !important;
+
+    box-shadow:
+        0 0 0 3px rgba(212,175,55,.15);
+
+    outline:
+        none;
+
+}
+
+
+/* =========================================================
+   DATATABLE SELECT
+   ========================================================= */
+
+#servicesModal .dataTables_length select {
+
+    border:
+        1px solid #aaa !important;
+
+    border-radius:
+        6px;
+
+    background:
+        white;
+
+    padding:
+        5px;
+
+}
+
+
+/* =========================================================
+   PAGINATION
+   ========================================================= */
+
+#servicesModal .dataTables_paginate .paginate_button {
+
+    border-radius:
+        6px !important;
+
+    margin:
+        2px;
+
+    border:
+        1px solid transparent !important;
+
+    transition:
+        all .2s ease;
+
+}
+
+
+#servicesModal .dataTables_paginate .paginate_button:hover {
+
+    background:
+        linear-gradient(
+            135deg,
+            #b89022,
+            #d4af37
+        ) !important;
+
+    color:
+        #111 !important;
+
+    border-color:
+        var(--lux-gold) !important;
+
+}
+
+
+#servicesModal .dataTables_paginate .paginate_button.current {
+
+    background:
+        #292929 !important;
+
+    color:
+        var(--lux-gold-light) !important;
+
+    border:
+        1px solid var(--lux-gold) !important;
+
+}
+
+
+/* =========================================================
+   SERVICE EDITOR
+   ========================================================= */
+
+#serviceEditor {
+
+    background:
+        #eeeeee !important;
+
+    border:
+        1px solid #c7c7c7 !important;
+
+    border-radius:
+        12px !important;
+
+    overflow:
+        hidden;
+
+    box-shadow:
+        0 10px 30px rgba(0,0,0,.12);
+
+}
+
+
+#serviceEditor .card-header {
+
+    background:
+        linear-gradient(
+            135deg,
+            #151515,
+            #2a2a2a
+        ) !important;
+
+    color:
+        white !important;
+
+    border-bottom:
+        2px solid var(--lux-gold) !important;
+
+}
+
+
+#serviceEditor .card-header h4 {
+
+    color:
+        var(--lux-gold-light);
+
+}
+
+
+/* Save */
+
+#serviceEditor .btn-success {
+
+    background:
+        linear-gradient(
+            135deg,
+            #b89022,
+            #d4af37
+        ) !important;
+
+    color:
+        #111 !important;
+
+    border:
+        1px solid #e4c75a !important;
+
+    font-weight:
+        700;
+
+}
+
+
+#serviceEditor .btn-success:hover {
+
+    box-shadow:
+        0 0 15px rgba(212,175,55,.45);
+
+    transform:
+        translateY(-1px);
+
+}
+
+
+/* Inputs */
+
+#serviceEditor .form-control {
+
+    background:
+        #ffffff !important;
+
+    border:
+        1px solid #c2c2c2 !important;
+
+    border-radius:
+        7px;
+
+    color:
+        #222 !important;
+
+    transition:
+        all .2s ease;
+
+}
+
+
+#serviceEditor .form-control:focus {
+
+    border-color:
+        var(--lux-gold) !important;
+
+    box-shadow:
+        0 0 0 3px rgba(212,175,55,.15) !important;
+
+}
+
+
+/* Labels */
+
+#serviceEditor label {
+
+    color:
+        #343434;
+
+    font-weight:
+        600;
+
+}
+
+
+/* =========================================================
+   SERVICE DETAILS MODAL
+   ========================================================= */
+
+.service-details-modal {
+
+    background:
+        #eeeeee !important;
+
+    border:
+        1px solid #c5c5c5 !important;
+
+    border-radius:
+        14px !important;
+
+    overflow:
+        hidden;
+
+    box-shadow:
+        0 20px 50px rgba(0,0,0,.30);
+
+}
+
+
+/* Details Header */
+
+.service-details-modal .modal-header {
+
+    background:
+        linear-gradient(
+            135deg,
+            #151515,
+            #292929
+        ) !important;
+
+    color:
+        white !important;
+
+    border-bottom:
+        2px solid var(--lux-gold) !important;
+
+}
+
+
+.service-details-modal .modal-title {
+
+    color:
+        var(--lux-gold-light) !important;
+
+    font-weight:
+        800;
+
+}
+
+
+.service-details-modal .modal-header small {
+
+    color:
+        #dddddd !important;
+
+}
+
+
+/* Details Cards */
+
+.service-details-modal .details-card {
+
+    background:
+        #ffffff !important;
+
+    border:
+        1px solid #d0d0d0 !important;
+
+    border-top:
+        3px solid var(--lux-gold) !important;
+
+    border-radius:
+        10px;
+
+    padding:
+        16px;
+
+    box-shadow:
+        0 5px 15px rgba(0,0,0,.08);
+
+    transition:
+        all .25s ease;
+
+}
+
+
+.service-details-modal .details-card:hover {
+
+    box-shadow:
+        0 8px 20px rgba(212,175,55,.16);
+
+    transform:
+        translateY(-2px);
+
+}
+
+
+.service-details-modal .details-card h6 {
+
+    color:
+        #222 !important;
+
+    font-weight:
+        800;
+
+    border-bottom:
+        1px solid #dddddd;
+
+    padding-bottom:
+        9px;
+
+    margin-bottom:
+        12px;
+
+}
+
+
+/* Detail rows */
+
+.service-details-modal .details-row {
+
+    display:
+        flex;
+
+    justify-content:
+        space-between;
+
+    gap:
+        15px;
+
+    padding:
+        8px 0;
+
+    border-bottom:
+        1px solid #eeeeee;
+
+}
+
+
+.service-details-modal .details-row span {
+
+    color:
+        #777;
+
+}
+
+
+.service-details-modal .details-row strong {
+
+    color:
+        #222;
+
+}
+
+
+/* Location */
+
+.service-details-modal .location-box {
+
+    background:
+        #f3f3f3 !important;
+
+    border:
+        1px solid #d2d2d2 !important;
+
+    border-left:
+        4px solid var(--lux-gold) !important;
+
+    border-radius:
+        8px;
+
+    padding:
+        12px;
+
+}
+
+
+.service-details-modal .location-box span {
+
+    display:
+        block;
+
+    color:
+        var(--lux-gold-dark);
+
+    font-weight:
+        800;
+
+    font-size:
+        12px;
+
+    margin-bottom:
+        5px;
+
+}
+
+
+/* Big values */
+
+.service-details-modal .big-value {
+
+    color:
+        var(--lux-gold-dark) !important;
+
+    font-size:
+        24px;
+
+    font-weight:
+        800;
+
+}
+
+
+.service-details-modal .small-value {
+
+    font-size:
+        15px;
+
+}
+
+
+/* Details footer */
+
+.service-details-modal .modal-footer {
+
+    background:
+        #242424 !important;
+
+    border-top:
+        1px solid var(--lux-gold) !important;
+
+}
+
+
+/* Close */
+
+.service-details-modal .btn-secondary {
+
+    background:
+        #444 !important;
+
+    border:
+        1px solid #666 !important;
+
+}
+
+
+.service-details-modal .btn-secondary:hover {
+
+    background:
+        #555 !important;
+
+}
+
+
+/* =========================================================
+   GOLD GLOW ANIMATION
+   ========================================================= */
+
+@keyframes luxuryGoldGlow {
+
+    0% {
+
+        box-shadow:
+            0 0 5px rgba(212,175,55,.12);
+
+    }
+
+    50% {
+
+        box-shadow:
+            0 0 14px rgba(212,175,55,.28);
+
+    }
+
+    100% {
+
+        box-shadow:
+            0 0 5px rgba(212,175,55,.12);
+
+    }
+
+}
+
+
+#servicesModal .service-price {
+
+    animation:
+        luxuryGoldGlow 3s ease-in-out infinite;
+
+}
+
+
+/* =========================================================
+   MOBILE
+   ========================================================= */
+
+@media (max-width: 768px) {
+
+    #servicesModal .modal-dialog {
+
+        margin:
+            8px;
+
+    }
+
+    #servicesModal .dt-buttons {
+
+        justify-content:
+            center;
+
+    }
+
+    #servicesModal .dt-button {
+
+        font-size:
+            12px;
+
+        padding:
+            5px 8px !important;
+
+    }
+
+    #servicesModal table.dataTable {
+
+        font-size:
+            12px;
+
+    }
+
+    #servicesModal table.dataTable tbody td {
+
+        padding:
+            8px 6px !important;
+
+    }
+
+}
+
+</style>
+
+
+<style id="otrVoiceCallCSS">
+/* ===== ON THE ROAD LIVE VOICE CALL ===== */
+.voice-call-modal{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;z-index:999999;padding:18px}
+.voice-call-modal.show{display:flex}
+.voice-call-card{width:min(430px,96vw);background:linear-gradient(145deg,#111827,#05070b);border:1px solid #d4af37;border-radius:24px;padding:24px;color:#fff;text-align:center;box-shadow:0 25px 80px rgba(0,0,0,.65),0 0 35px rgba(212,175,55,.18);direction:rtl}
+.voice-call-avatar{width:72px;height:72px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;background:linear-gradient(135deg,#8b6914,#d4af37,#fff1a8);color:#111;font-size:34px;box-shadow:0 0 0 8px rgba(212,175,55,.08)}
+.voice-call-name{font-size:20px;font-weight:900;color:#f7e7a5}.voice-call-status{font-size:13px;color:#aab2bf;margin-top:7px;min-height:20px}
+.voice-call-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px}.voice-call-actions button{border:0;border-radius:13px;padding:11px 16px;font-weight:900;cursor:pointer}
+.voice-call-accept{background:#22c55e;color:#fff}.voice-call-reject,.voice-call-end{background:#dc2626;color:#fff}.voice-call-mute{background:#374151;color:#fff}.voice-call-mute.active{background:#d4af37;color:#111}
+.voice-call-btn{border:1px solid #d4af37!important;background:linear-gradient(135deg,#8b6914,#d4af37)!important;color:#111!important;font-weight:900!important;border-radius:10px!important;padding:8px 13px!important;cursor:pointer}
+.voice-call-btn.calling{animation:otrVoicePulse 1.2s infinite}
+@keyframes otrVoicePulse{50%{box-shadow:0 0 0 8px rgba(212,175,55,.08)}}
+.voice-call-mini{display:none;margin-right:8px}
+.voice-call-mini.show{display:inline-block}
+</style>
+</head>
+
+<body>
+
+<div id="topNotify"></div>
+
+<div id="searchBox">
+
+<button onclick="toggleSearch()">
+🔍
+</button>
+
+<input id="searchInput"
+placeholder="بحث...">
+
+</div>
+
+<div class="sidebar"
+id="ordersList"></div>
+
+<div class="chat-area">
+
+<div class="header">
+
+<div id="orderTitle">
+اختر طلب
+</div>
+
+<div id="clientLocation">
+
+📍
+<span id="locationText">
+</span>
+
+<button onclick="openClientMap()">
+🗺️
+</button>
+
+<button onclick="downloadOrderFiles()">
+📥 تحميل الملفات
+</button>
+<button id="adminVoiceCallBtn" class="voice-call-btn" onclick="voiceCallAdmin.start()" disabled>📞 اتصال بالعميل</button>
+
+
+</div>
+
+<button onclick="openServices()">
+📝 الخدمات
+</button>
+
+<button onclick="openMap()">
+🚚 السائقين
+</button>
+
+<button onclick="openCars()">
+🚗 السيارات
+</button>
+
+<select id="statusSelect"
+onchange="changeStatus()">
+
+<option value="جديد">جديد</option>
+
+<option value="جاري التنفيذ">
+جاري التنفيذ
+</option>
+
+<option value="مكتمل">
+مكتمل
+</option>
+
+</select>
+
+</div>
+
+<div class="messages"
+id="messages"></div>
+
+<div id="typingBox"></div>
+
+<div id="emojiBox">
+
+<span onclick="insertEmoji('🤣')">🤣</span>
+<span onclick="insertEmoji('😊')">😊</span>
+<span onclick="insertEmoji('😍')">😍</span>
+<span onclick="insertEmoji('😘')">😘</span>
+<span onclick="insertEmoji('😎')">😎</span>
+<span onclick="insertEmoji('😭')">😭</span>
+<span onclick="insertEmoji('😡')">😡</span>
+<span onclick="insertEmoji('👍')">👍</span>
+<span onclick="insertEmoji('👎')">👎</span>
+<span onclick="insertEmoji('👏')">👏</span>
+<span onclick="insertEmoji('🙏')">🙏</span>
+<span onclick="insertEmoji('🔥')">🔥</span>
+<span onclick="insertEmoji('❤️')">❤️</span>
+
+</div>
+
+<div class="controls">
+
+<input id="msgInput"
+placeholder="اكتب رسالة">
+
+<button onclick="sendMsg()">
+➤
+</button>
+
+<input type="file"
+id="fileInput"
+hidden
+onchange="sendFile()">
+
+<button onclick="
+document.getElementById('fileInput').click()
+">
+📎
+</button>
+
+<button id="recordBtn"
+onclick="toggleRecord()">
+🎤
+</button>
+
+</div>
+
+</div>
+
+<div id="mapModal">
+
+<div id="carsStats" class="map-stats">
+
+<div class="stat available"
+onclick="filterCars('Available')">
+
+🟢
+<span id="availableCount">0</span>
+
+Available
+
+</div>
+
+<div class="stat busy"
+onclick="filterCars('Busy')">
+
+🔴
+<span id="busyCount">0</span>
+
+Busy
+
+</div>
+
+<div class="stat offline"
+onclick="filterCars('Offline')">
+
+⚫
+<span id="offlineCount">0</span>
+
+Offline
+
+</div>
+
+<div class="stat"
+style="background:#0ea5e9"
+onclick="filterCars('ALL')">
+
+🚗
+All
+
+</div>
+
+</div>
+
+<div id="mapHeader">
+
+<span>
+🚗 تتبع السيارات
+</span>
+
+<button onclick="closeMap()">
+✖
+</button>
+
+</div>
+
+<div id="driversMap"></div>
+
+</div>
+
+<!-- =========================
+     Cars Management Modal
+========================= -->
+
+<div id="carsModal"
+style="
+display:none;
+position:fixed;
+inset:0;
+background:#0f172a;
+z-index:999999;
+padding:20px;
+overflow:auto;
+">
+
+
+<div style="
+background:#111827;
+color:white;
+padding:20px;
+border-radius:15px;
+border:2px solid #d4af37;
+">
+
+
+<h2 style="color:#d4af37">
+🚗 إدارة السيارات
+</h2>
+
+
+<button onclick="closeCars()">
+✖ إغلاق
+</button>
+
+
+<button onclick="openAddCar()">
+➕ إضافة سيارة
+</button>
+
+
+<table
+style="
+width:100%;
+margin-top:20px;
+color:white;
+text-align:center;
+"
+border="1">
+
+
+<thead>
+
+<tr>
+
+<th>رقم</th>
+
+<th>السيارة</th>
+
+<th>اللوحة</th>
+
+<th>السائق</th>
+
+<th>الحالة</th>
+
+<th>إجراء</th>
+
+</tr>
+
+</thead>
+
+
+<tbody id="carsTable">
+
+</tbody>
+
+
+</table>
+
+
+</div>
+
+</div>
+
+<audio id="notifySound">
+<source src="/sounds/notify.mp3">
+</audio>
+
+<script>
+
+const socket = io();
+
+// تسجيل هذه الصفحة كأدمن حتى يستطيع السيرفر توجيه
+// مكالمات العميل إليها مباشرة حتى لو لم يكن الطلب مفتوحاً.
+socket.on('connect', () => {
+    socket.emit('registerRole', 'admin');
+    console.log('[VOICE ADMIN ROLE] registered:', socket.id);
+});
+
+const joinedOrderRooms = new Set();
+function joinOrderRoom(id){
+    const room = String(id || '');
+    if(!room) return;
+    if(joinedOrderRooms.has(room)){
+        console.log('[ROOM ADMIN] already joined:', room);
+        return;
+    }
+    joinedOrderRooms.add(room);
+    console.log('[ROOM ADMIN] joining:', room, 'socket:', socket.id);
+    socket.emit('joinOrderRoom',{orderId:room});
+}
+
+socket.on('connect',()=>{
+    console.log('[SOCKET ADMIN] connected:',socket.id);
+    if(currentOrderId) joinOrderRoom(currentOrderId);
+});
+
+socket.on('disconnect',()=>{
+    console.log('[SOCKET ADMIN] disconnected:',socket.id);
+    joinedOrderRooms.clear();
+});
+
+let orders = [];
+
+socket.on("newOrder", order => {
+
+    console.log("NEW ORDER RECEIVED:", order);
+
+    orders.unshift(order);
+
+    renderOrders();
+
+    if (typeof playNotify === "function") {
+        playNotify();
+    }
+
+    if (typeof showTopNotify === "function") {
+        showTopNotify("🚘 طلب جديد");
+    }
+
+});
+
+/* ===== SERVICE EDITOR DATA ===== */
+/* These arrays must exist before the editor functions use them. */
+let customers = [];
+let drivers = [];
+let cars = [];
+
+let currentOrderId = null;
+
+let markers = {};
+
+
+
+let mediaRecorder;
+
+let recordedChunks = [];
+
+let isRecording = false;
+
+function getCurrentTime(){
+
+    return new Date().toLocaleString();
+
+}
+
+function openCars(){
+
+    document.getElementById(
+        "carsModal"
+    ).style.display="block";
+
+
+    loadCars();
+
+}
+
+
+
+function closeCars(){
+
+    document.getElementById(
+        "carsModal"
+    ).style.display="none";
+
+}
+
+async function loadCars(){
+
+    const res = await fetch("/api/cars");
+
+    const data = await res.json();
+
+    if(data.success){
+
+        cars = data.cars;
+
+    }else{
+
+        cars = [];
+
+    }
+
+    renderCarsTable();
+
+}
+function renderCarsTable(){
+
+    const table =
+    document.getElementById(
+        "carsTable"
+    );
+
+
+    table.innerHTML="";
+
+
+    cars.forEach(car=>{
+
+
+        table.innerHTML += `
+
+        <tr>
+
+        <td>${car.id}</td>
+
+        <td>${car.name}</td>
+
+        <td>${car.plate}</td>
+
+        <td>
+        ${car.driver.name || car.driver}
+        </td>
+
+
+        <td>
+        ${car.status}
+        </td>
+
+
+        <td>
+
+        <button onclick="trackCar(${car.id})">
+        📍 تتبع
+        </button>
+
+        </td>
+
+
+        </tr>
+
+        `;
+
+
+    });
+
+
+}
+
+/* ===== Search ===== */
+
+function toggleSearch(){
+
+    const input =
+    document.getElementById(
+    'searchInput'
+    );
+
+    if(
+    input.style.display === 'none'
+    ||
+    !input.style.display
+    ){
+
+        input.style.display='block';
+
+        input.focus();
+
+    }else{
+
+        input.style.display='none';
+
+        input.value='';
+
+        renderOrders();
+    }
+}
+
+document
+.getElementById('searchInput')
+.addEventListener('input',e=>{
+
+    const value =
+    e.target.value.toLowerCase();
+
+    renderOrders(value);
+
+});
+
+/* ===== Notify ===== */
+
+function showTopNotify(text){
+
+    const notify =
+    document.getElementById(
+    'topNotify'
+    );
+
+    notify.innerText=text;
+
+    notify.style.display='block';
+
+    setTimeout(()=>{
+
+        notify.style.display='none';
+
+    },3000);
+}
+
+function playNotify(){
+
+    const sound =
+    document.getElementById(
+    'notifySound'
+    );
+
+    sound.currentTime=0;
+
+    sound.play().catch(()=>{});
+}
+
+/* ===== Render Orders ===== */
+
+function renderOrders(search=''){
+
+    const ordersList =
+    document.getElementById(
+    'ordersList'
+    );
+
+    ordersList.innerHTML='';
+
+const filteredOrders = orders.filter(order => {
+
+    return (
+        !search ||
+        (order.phone || '').includes(search) ||
+        (order.service || '')
+        .toLowerCase()
+        .includes(search)
+    );
+
+});
+
+filteredOrders.forEach(order => {
+
+    const div =
+    document.createElement('div');
+
+    div.className =
+    'order' +
+    (
+        order.id===currentOrderId
+        ? ' active'
+        : ''
+    );
+
+    div.innerHTML = `
+
+    <b>${order.service || 'طلب'}</b>
+
+    <br>
+
+    ${order.phone || ''}
+
+    <br>
+
+    ${new Date(
+    order.createdAt
+    ).toLocaleString()}
+
+    <br>
+
+    الحالة:
+    ${order.status || 'جديد'}
+
+    `;
+
+    div.onclick = ()=>{
+
+        openOrder(order.id);
+
+    };
+
+    ordersList.appendChild(div);
+
+    });
+
+    console.log(
+    'HTML =>',
+    ordersList.innerHTML
+    );
+
+}
+
+/* ===== Open Order ===== */
+
+function openOrder(id){
+
+    currentOrderId=id;
+
+    const order =
+    orders.find(o=>o.id===id);
+
+    if(!order) return;
+
+    document.getElementById(
+    'orderTitle'
+    ).innerText =
+    order.phone || ('طلب #' + id);
+
+    document.getElementById(
+    'locationText'
+    ).innerText =
+    order.location || '---';
+
+    document.getElementById(
+    'statusSelect'
+    ).value =
+    order.status || 'جديد';
+
+    renderOrders();
+
+    renderMessages(order);
+
+    joinOrderRoom(id);
+
+}
+
+
+
+/* ===== Render Messages ===== */
+
+function renderMessages(order){
+
+    const messages =
+    document.getElementById('messages');
+
+    messages.innerHTML='';
+
+    /* ===== ملفات الطلب ===== */
+
+    if(order.files){
+
+        const filesBox =
+        document.createElement('div');
+
+        filesBox.className='msg client';
+
+        filesBox.innerHTML = `
+
+        <h3>📂 ملفات الطلب</h3>
+
+        ${order.files.frontImg ? `
+        <div>
+            🚗 أمام<br>
+            <img src="/uploads/${order.files.frontImg}">
+        </div><br>
+        ` : ''}
+
+        ${order.files.backImg ? `
+        <div>
+            🚗 خلف<br>
+            <img src="/uploads/${order.files.backImg}">
+        </div><br>
+        ` : ''}
+
+        ${order.files.rightImg ? `
+        <div>
+            🚗 يمين<br>
+            <img src="/uploads/${order.files.rightImg}">
+        </div><br>
+        ` : ''}
+
+        ${order.files.leftImg ? `
+        <div>
+            🚗 يسار<br>
+            <img src="/uploads/${order.files.leftImg}">
+        </div><br>
+        ` : ''}
+
+        ${order.files.ownershipFrontImg ? `
+        <div>
+            🪪 الملكية أمام<br>
+            <img src="/uploads/${order.files.ownershipFrontImg}">
+        </div><br>
+        ` : ''}
+
+        ${order.files.ownershipBackImg ? `
+        <div>
+            🪪 الملكية خلف<br>
+            <img src="/uploads/${order.files.ownershipBackImg}">
+        </div><br>
+        ` : ''}
+
+        ${order.files.insuranceImg ? `
+        <div>
+            📄 وثيقة التأمين<br>
+            <a href="/uploads/${order.files.insuranceImg}"
+               target="_blank">
+               فتح الملف
+            </a>
+        </div>
+        ` : ''}
+
+        `;
+
+        messages.appendChild(filesBox);
+    }
+
+    /* ===== رسائل الشات ===== */
+
+    if(!order.messages) return;
+
+    order.messages.forEach(msg=>{
+
+        const div =
+        document.createElement('div');
+
+        div.className =
+        'msg ' + msg.sender;
+
+        let html='';
+
+        if(msg.type==='image'){
+
+            html =
+            `<img src="${msg.message}">`;
+
+        }else if(msg.type==='audio'){
+
+            html =
+            `<audio controls src="${msg.message}"></audio>`;
+
+        }else if(msg.type==='file'){
+
+            html =
+            `<a href="${msg.message}" target="_blank">
+            📎 تحميل ملف
+            </a>`;
+
+        }else{
+
+            html = msg.message;
+        }
+
+        div.innerHTML = `
+
+        ${html}
+
+        <div class="msg-time">
+        ${new Date(
+        msg.createdAt
+        ).toLocaleString()}
+        </div>
+
+        `;
+
+        messages.appendChild(div);
+
+    });
+
+    messages.scrollTop =
+    messages.scrollHeight;
+}
+
+/* ===== Send Message ===== */
+
+function sendMsg(){
+
+    const input =
+    document.getElementById(
+    'msgInput'
+    );
+
+    const text =
+    input.value.trim();
+
+    if(
+    !text
+    ||
+    !currentOrderId
+    ) return;
+
+    socket.emit(
+    'sendMessage',
+    {
+
+        orderId:currentOrderId,
+
+        sender:'admin',
+
+        message:text,
+
+        type:'text'
+
+    });
+
+    input.value='';
+
+}
+
+/* ===== Send File ===== */
+
+async function sendFile(){
+
+    const fileInput =
+    document.getElementById(
+    'fileInput'
+    );
+
+    const file =
+    fileInput.files[0];
+
+    if(!file || !currentOrderId)
+    return;
+
+    const fd =
+    new FormData();
+
+    fd.append('file',file);
+
+    const res =
+    await fetch(
+    '/api/chat-upload',
+    {
+        method:'POST',
+        body:fd
+    });
+
+    const data =
+    await res.json();
+
+    if(data.success){
+
+        socket.emit(
+        'sendMessage',
+        {
+
+            orderId:currentOrderId,
+
+            sender:'admin',
+
+            message:data.url,
+
+            type:data.type
+
+        });
+
+    }
+
+    fileInput.value='';
+}
+
+/* ===== Record ===== */
+
+async function toggleRecord(){
+
+    const btn =
+    document.getElementById(
+    'recordBtn'
+    );
+
+    if(!isRecording){
+
+        const stream =
+        await navigator
+        .mediaDevices
+        .getUserMedia({
+            audio:true
+        });
+
+        recordedChunks=[];
+
+        mediaRecorder =
+        new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable =
+        e=>recordedChunks.push(e.data);
+
+        mediaRecorder.onstop =
+        async()=>{
+
+            const blob =
+            new Blob(recordedChunks);
+
+            const fd =
+            new FormData();
+
+            fd.append(
+            'file',
+            blob,
+            'voice.webm'
+            );
+
+            const res =
+            await fetch(
+            '/api/chat-upload',
+            {
+                method:'POST',
+                body:fd
+            });
+
+            const data =
+            await res.json();
+
+            if(data.success){
+
+                socket.emit(
+                'sendMessage',
+                {
+
+                    orderId:currentOrderId,
+
+                    sender:'admin',
+
+                    message:data.url,
+
+                    type:'audio'
+
+                });
+
+            }
+
+        };
+
+        mediaRecorder.start();
+
+        isRecording=true;
+
+        btn.classList.add(
+        'recording'
+        );
+
+        btn.innerText='⏹';
+
+    }else{
+
+        mediaRecorder.stop();
+
+        isRecording=false;
+
+        btn.classList.remove(
+        'recording'
+        );
+
+        btn.innerText='🎤';
+    }
+}
+
+/* ===== Emoji ===== */
+
+function insertEmoji(emoji){
+
+    const input =
+    document.getElementById(
+    'msgInput'
+    );
+
+    input.value += emoji;
+
+    input.focus();
+}
+
+/* ===== Change Status ===== */
+
+function changeStatus(){
+
+    if(!currentOrderId)
+    return;
+
+    fetch(
+    '/api/update-status',
+    {
+
+        method:'POST',
+
+        headers:{
+            'Content-Type':
+            'application/json'
+        },
+
+        body:JSON.stringify({
+
+            orderId:currentOrderId,
+
+            status:
+            document.getElementById(
+            'statusSelect'
+            ).value
+
+        })
+
+    });
+}
+
+/* ===== Client Map ===== */
+
+function openClientMap(){
+
+    const order =
+    orders.find(
+    o=>o.id===currentOrderId
+    );
+
+    if(!order) return;
+
+    const lat =
+    order.latitude;
+
+    const lng =
+    order.longitude;
+
+    if(lat && lng){
+
+        window.open(
+        `https://maps.google.com/?q=${lat},${lng}`
+        );
+
+    }else{
+
+        window.open(
+        'https://maps.google.com?q=' +
+        encodeURIComponent(
+        order.location || ''
+        )
+        );
+
+    }
+}
+
+function filterCars(status){
+
+    currentCarsFilter = status;
+
+    if(!map) return;
+
+    renderCars();
+
+}
+
+async function trackCar(id){
+
+    trackingCarId = id;
+
+    if(carsMarkers[id]){
+
+        map.setView(
+            carsMarkers[id].getLatLng(),
+            15
+        );
+
+        carsMarkers[id].openPopup();
+
+    }
+
+    // حذف المسار القديم إن وجد
+    if(carLines[id]){
+
+        map.removeLayer(
+            carLines[id]
+        );
+
+    }
+
+    // تحميل المسار من السيرفر
+    const res = await fetch(
+        `/api/tracks?carId=${id}&hours=24`
+    );
+
+    const data = await res.json();
+
+    if(!data.success)
+        return;
+
+    const points = data.tracks.map(t=>[
+        t.lat,
+        t.lng
+    ]);
+
+    carPaths[id] = points;
+
+    carLines[id] = L.polyline(
+        points,
+        {
+            color:"blue",
+            weight:5
+        }
+    ).addTo(map);
+
+}
+function updateCarsStats(cars){
+
+    let available = 0;
+    let busy = 0;
+    let offline = 0;
+
+    cars.forEach(car=>{
+
+        if(car.status==="Available")
+            available++;
+
+        else if(car.status==="Busy")
+            busy++;
+
+        else
+            offline++;
+
+    });
+
+    document.getElementById("availableCount").textContent = available;
+    document.getElementById("busyCount").textContent = busy;
+    document.getElementById("offlineCount").textContent = offline;
+
+}
+// ===============================
+// MAP VARIABLES
+// ===============================
+
+let map = null;
+
+let carsMarkers = {};
+
+let carsData = [];
+
+let currentCarsFilter = "ALL";
+
+let trackingCarId = null;
+
+let carPaths = {};
+
+let carLines = {};
+
+// ===============================
+// COMPANY HEADQUARTERS
+// ===============================
+
+const COMPANY_HQ = {
+    lat: 23.5880,
+    lng: 58.3829
+};
+
+let companyMarker = null;
+let companyToCarLine = null;
+let selectedCarId = null;
+
+// ===============================
+// CAR STATUS ICONS
+// ===============================
+
+const carIcons = {
+
+    Available: L.icon({
+        iconUrl: "/images/car-green.png",
+        iconSize: [40,40],
+        iconAnchor: [20,20]
+    }),
+
+    Busy: L.icon({
+        iconUrl: "/images/car-red.png",
+        iconSize: [40,40],
+        iconAnchor: [20,20]
+    }),
+
+    Offline: L.icon({
+        iconUrl: "/images/car-gray.png",
+        iconSize: [40,40],
+        iconAnchor: [20,20]
+    })
+
+};
+
+
+// ===============================
+// FILTER
+// ===============================
+
+function filterCars(status){
+
+    currentCarsFilter = status;
+
+    renderCars();
+
+}
+
+
+// ===============================
+// STATS
+// ===============================
+
+function updateCarsStats(cars){
+
+    let available = 0;
+    let busy = 0;
+    let offline = 0;
+
+    cars.forEach(car=>{
+
+        if(car.status==="Available")
+            available++;
+
+        else if(car.status==="Busy")
+            busy++;
+
+        else
+            offline++;
+
+    });
+
+    document.getElementById("availableCount").textContent = available;
+    document.getElementById("busyCount").textContent = busy;
+    document.getElementById("offlineCount").textContent = offline;
+
+}
+
+
+// ===============================
+// RENDER CARS
+// ===============================
+
+function renderCars(){
+    if(!map) return;
+
+    updateCarsStats(carsData);
+
+    const visibleIds = new Set();
+
+    carsData.forEach(car=>{
+        if(currentCarsFilter !== "ALL" && car.status !== currentCarsFilter) return;
+        if(car.lat == null || car.lng == null) return;
+
+        const id = String(car.id);
+        visibleIds.add(id);
+        const lat = Number(car.lat);
+        const lng = Number(car.lng);
+        if(!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+        let marker = carsMarkers[id];
+        const icon = carIcons[car.status] || carIcons.Offline;
+
+        if(!marker){
+            marker = carsMarkers[id] = L.marker([lat,lng], { icon }).addTo(map);
+            marker.on("click", () => drawCompanyToCar(car));
+        } else {
+            marker.setLatLng([lat,lng]);
+            if(marker.options.icon !== icon) marker.setIcon(icon);
+        }
+
+        marker.bindPopup(`
+            <div style="text-align:center;direction:rtl">
+                <h3>🚗 ${car.name || car.plate || "Vehicle"}</h3>
+                <hr>
+                <b>رقم السيارة:</b> ${car.plate || "-"}<br>
+                <b>السائق:</b> ${car.driver?.name || car.driver || "-"}<br>
+                <b>الهاتف:</b> ${car.phone || "-"}<br>
+                <b>الحالة:</b> ${car.status || "Offline"}<br><br>
+                <button onclick="trackCar(${JSON.stringify(car.id)})" style="background:#16a34a;color:white;border:0;padding:8px 15px;border-radius:5px;cursor:pointer">📍 تتبع</button>
+                <button onclick="callDriver('${String(car.phone || '').replace(/'/g, "\\'")}')" style="background:#2196f3;color:white;border:0;padding:8px 15px;border-radius:5px;cursor:pointer">📞 اتصال</button>
+            </div>`);
+    });
+
+    Object.keys(carsMarkers).forEach(id=>{
+        if(!visibleIds.has(id)){
+            map.removeLayer(carsMarkers[id]);
+            delete carsMarkers[id];
+        }
+    });
+}
+
+// ===============================
+// COMPANY HQ MARKER
+// ===============================
+
+function addCompanyMarker() {
+
+    if (!map) return;
+
+    if (companyMarker) {
+        companyMarker.setLatLng([
+            COMPANY_HQ.lat,
+            COMPANY_HQ.lng
+        ]);
+        return;
+    }
+
+    companyMarker = L.marker(
+        [
+            COMPANY_HQ.lat,
+            COMPANY_HQ.lng
+        ],
+        {
+            zIndexOffset: 1000
+        }
+    ).addTo(map);
+
+    companyMarker.bindPopup(`
+        <div style="
+            text-align:center;
+            direction:rtl;
+            min-width:150px;
+        ">
+            <div style="font-size:28px;">🏢</div>
+            <strong style="
+                color:#0d6efd;
+                font-size:15px;
+            ">
+                مقر الشركة
+            </strong>
+            <br>
+            <small>Company Headquarters</small>
+        </div>
+    `);
+}
+
+
+// ===============================
+// DRAW LINE FROM COMPANY TO CAR
+// ===============================
+
+function drawCompanyToCar(car) {
+
+    if (!map || !car) return;
+
+    if (car.lat == null || car.lng == null) {
+        return;
+    }
+
+    if (companyToCarLine) {
+        map.removeLayer(companyToCarLine);
+        companyToCarLine = null;
+    }
+
+    selectedCarId = car.id;
+
+    const companyPoint = [
+        COMPANY_HQ.lat,
+        COMPANY_HQ.lng
+    ];
+
+    const carPoint = [
+        Number(car.lat),
+        Number(car.lng)
+    ];
+
+    if (
+        !Number.isFinite(carPoint[0]) ||
+        !Number.isFinite(carPoint[1])
+    ) {
+        return;
+    }
+
+    companyToCarLine = L.polyline(
+        [companyPoint, carPoint],
+        {
+            color: "#ff5722",
+            weight: 5,
+            opacity: 0.9,
+            dashArray: "10, 8"
+        }
+    ).addTo(map);
+
+    const distance = map.distance(
+        companyPoint,
+        carPoint
+    );
+
+    const distanceKm =
+        (distance / 1000).toFixed(2);
+
+    companyToCarLine.bindTooltip(
+        `🚗 ${car.name || car.plate || "Vehicle"}<br>
+         📏 ${distanceKm} KM`,
+        {
+            sticky: true
+        }
+    );
+}
+
+
+// ===============================
+// OPEN MAP
+// ===============================
+
+function openMap(){
+
+    document.getElementById("mapModal").style.display = "flex";
+
+    setTimeout(()=>{
+
+        if(!map){
+
+            map = L.map("driversMap").setView(
+                [23.5880,58.3829],
+                11
+            );
+
+            L.tileLayer(
+                "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+                {
+                    attribution:"© OpenStreetMap"
+                }
+            ).addTo(map);
+
+        }
+
+        map.invalidateSize();
+
+        // مقر الشركة
+        addCompanyMarker();
+
+        // السيارات
+        renderCars();
+
+        socket.emit("getCarsLocations");
+
+    },200);
+
+}
+
+
+// ===============================
+// CLOSE MAP
+// ===============================
+
+function closeMap(){
+
+    document.getElementById("mapModal").style.display="none";
+
+}
+
+
+// ===============================
+// RECEIVE ALL CARS
+// ===============================
+
+socket.on("carsLocations",(cars)=>{
+    carsData = Array.isArray(cars) ? cars : [];
+    if(map) renderCars();
+});
+
+
+// ===============================
+// RECEIVE ONE CAR UPDATE
+// ===============================
+
+socket.on("carMoved",(car)=>{
+    if(!car || car.id == null) return;
+
+    const index = carsData.findIndex(c=>String(c.id) === String(car.id));
+    if(index >= 0) carsData[index] = car;
+    else carsData.push(car);
+
+    const id = String(car.id);
+    const lat = Number(car.lat);
+    const lng = Number(car.lng);
+    if(!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+    if(!carPaths[id]) carPaths[id] = [];
+    const path = carPaths[id];
+    const last = path[path.length - 1];
+    if(!last || last[0] !== lat || last[1] !== lng) path.push([lat,lng]);
+    if(path.length > 2000) path.splice(0, path.length - 2000);
+
+    // تحديث Marker واحد فقط بدلاً من إعادة رسم جميع السيارات
+    if(map){
+        let marker = carsMarkers[id];
+        if(marker){
+            marker.setLatLng([lat,lng]);
+        } else if(currentCarsFilter === "ALL" || car.status === currentCarsFilter){
+            renderCars();
+            marker = carsMarkers[id];
+        }
+
+        if(carLines[id]) carLines[id].setLatLngs(path);
+        else if(path.length > 1){
+            carLines[id] = L.polyline(path,{weight:5}).addTo(map);
+        }
+
+        if(trackingCarId != null && String(trackingCarId) === id){
+            map.panTo([lat,lng], { animate:false });
+        }
+
+        if(selectedCarId != null && String(selectedCarId) === id){
+            drawCompanyToCar(car);
+        }
+    }
+});
+
+// ===============================
+// CALL DRIVER
+// ===============================
+
+function callDriver(phone){
+
+    window.location.href="tel:"+phone;
+
+}
+/* ===== Socket ===== */
+
+socket.on(
+'newOrder',
+order=>{
+
+    console.log(
+        'NEW ORDER RECEIVED',
+        order
+    );
+
+    orders.unshift(order);
+
+    renderOrders();
+
+    playNotify();
+
+    showTopNotify(
+    '🚘 طلب جديد'
+    );
+
+});
+
+socket.on(
+'newMessage',
+data=>{
+
+    const order =
+    orders.find(
+    o=>o.id===data.orderId
+    );
+
+    if(order){
+
+        if(!order.messages){
+
+            order.messages=[];
+        }
+
+        order.messages.push(data);
+
+        if(
+        currentOrderId ===
+        data.orderId
+        ){
+
+            renderMessages(order);
+
+        }
+
+    }
+
+    if(data.sender==='client'){
+
+        playNotify();
+
+        showTopNotify(
+        '📩 رسالة جديدة'
+        );
+    }
+
+});
+
+socket.on(
+'typing',
+()=>{
+
+    const box =
+    document.getElementById(
+    'typingBox'
+    );
+
+    box.innerText =
+    '✍ العميل يكتب...';
+
+    clearTimeout(
+    window.typingTimer
+    );
+
+    window.typingTimer =
+    setTimeout(()=>{
+
+        box.innerText='';
+
+    },2000);
+
+});
+
+/* ===== Load Orders ===== */
+
+async function loadOrders(){
+
+    try{
+
+        const res = await fetch('/get-orders');
+
+        const data = await res.json();
+
+        console.log('ORDERS =>', data);
+
+        orders = data || [];
+
+        renderOrders();
+
+    }catch(err){
+
+        console.error(err);
+
+    }
+}
+/* ===== ENTER SEND ===== */
+
+document
+.getElementById('msgInput')
+.addEventListener('keydown',function(e){
+
+    if(e.key === 'Enter'){
+
+        e.preventDefault();
+
+        sendMsg();
+    }
+
+});
+
+
+loadOrders();
+
+/* ===== Download Order Files ===== */
+
+function downloadOrderFiles(){
+
+    const order =
+    orders.find(
+        o => o.id === currentOrderId
+    );
+
+    if(
+        !order ||
+        !order.files
+    ){
+        alert('لا توجد ملفات لهذا الطلب');
+        return;
+    }
+
+    const files = Object.values(
+        order.files
+    ).filter(Boolean);
+
+    if(files.length === 0){
+        alert('لا توجد ملفات للتحميل');
+        return;
+    }
+
+    files.forEach(file => {
+
+        const a =
+        document.createElement('a');
+
+        a.href =
+        '/uploads/' + file;
+
+        a.target =
+        '_blank';
+
+        a.download =
+        file;
+
+        document.body
+        .appendChild(a);
+
+        a.click();
+
+        a.remove();
+
+    });
+
+}
+
+/* ===== Services ===== */
+
+let currentServiceFilter = "ALL";
+
+function removeService(index){
+    services.splice(index,1);
+    localStorage.setItem('services', JSON.stringify(services));
+    renderServices();
+}
+
+function updateServicesDashboard(){
+
+    document.getElementById("totalServices").innerHTML =
+    services.length;
+
+    document.getElementById("pendingServices").innerHTML =
+    services.filter(x => x.status === "Pending").length;
+
+    document.getElementById("assignedServices").innerHTML =
+    services.filter(x => x.status === "Assigned").length;
+
+    document.getElementById("completedServices").innerHTML =
+    services.filter(x => x.status === "Completed").length;
+
+    document.getElementById("cancelledServices").innerHTML =
+    services.filter(x => x.status === "Cancelled").length;
+
+    let revenue = 0;
+
+    services.forEach(s => {
+
+        revenue += Number(s.price) || 0;
+
+    });
+
+    document.getElementById("servicesRevenue").innerHTML =
+    revenue.toFixed(2);
+
+}
+
+function filterServices(status){
+
+    currentServiceFilter = status;
+
+    renderServices();
+
+}
+
+function statusBadge(status){
+
+switch(status){
+
+case "Completed":
+
+return '<span class="badge bg-success">Completed</span>';
+
+case "Assigned":
+
+return '<span class="badge bg-info">Assigned</span>';
+
+case "On Route":
+
+return '<span class="badge bg-primary">On Route</span>';
+
+case "Cancelled":
+
+return '<span class="badge bg-danger">Cancelled</span>';
+
+default:
+
+return '<span class="badge bg-warning text-dark">Pending</span>';
+
+}
+
+}
+
+
+
+function priorityBadge(priority){
+
+switch(priority){
+
+case "High":
+
+return '<span class="badge bg-danger">High</span>';
+
+case "Medium":
+
+return '<span class="badge bg-warning text-dark">Medium</span>';
+
+default:
+
+return '<span class="badge bg-success">Low</span>';
+
+}
+
+}
+
+async function renderServicesTable() {
+
+    const loaded = await ensureDataTablesLoaded();
+    if(!loaded) return;
+
+    const tbody = document.getElementById("servicesBody");
+
+    if (!tbody) return;
+
+    tbody.innerHTML = "";
+
+    /* استخدام البيانات الأساسية */
+    if (!services || !Array.isArray(services)) {
+        return;
+    }
+
+    services.forEach(service => {
+
+        const tr = document.createElement("tr");
+
+const serviceId =
+    service.jobNo ||
+    service.callId ||
+    service.id;
+        tr.innerHTML = `
+
+            <td>
+                <strong>
+                    #${service.jobNo || service.callId || service.id || "-"}
+                </strong>
+            </td>
+
+            <td>
+                ${service.vehicleNo || service.vehicle || "-"}
+            </td>
+
+            <td>
+                ${service.memberNo || "-"}
+            </td>
+
+            <td>
+                ${service.memberName || "-"}
+            </td>
+
+            <td>
+                ${service.memberMobile ||
+  service.memberPhone ||
+  service.mobile ||
+  service.phone ||
+  service.customerMobile ||
+  service.customerPhone ||
+  "-"}
+            </td>
+
+            <td>
+                ${service.date || "-"}
+            </td>
+
+            <td>
+                ${service.customerName || service.customer || "-"}
+            </td>
+
+            <td>
+                ${service.fromArea || service.from || "-"}
+            </td>
+
+            <td>
+                ${service.toArea || service.to || "-"}
+            </td>
+
+            <td>
+                ${service.createdAt || service.created || "-"}
+            </td>
+
+            <td>
+                <strong class="service-price">
+                    ${service.price || 0}
+                </strong>
+            </td>
+
+            <td>
+                ${service.km || 0}
+            </td>
+
+            <td>
+
+ <div class="dropdown">
+
+    <button
+        class="btn btn-sm dropdown-toggle services-options-btn"
+        type="button"
+        data-bs-toggle="dropdown"
+        aria-expanded="false">
+
+        ⚙️ Options
+
+    </button>
+
+
+    <ul class="dropdown-menu dropdown-menu-end services-options-menu">
+
+        <li>
+
+            <button
+                class="dropdown-item option-view"
+                type="button"
+                onclick="viewServiceDetails('${serviceId}')">
+
+                👁️ View
+
+            </button>
+
+        </li>
+
+
+        <li>
+
+<button
+    class="dropdown-item option-edit text-warning fw-bold"
+    type="button"
+    onclick="editService(${services.indexOf(service)})">
+
+    ✏️ Edit
+
+</button>
+        </li>
+
+
+        <li>
+            <hr class="dropdown-divider">
+        </li>
+
+
+        <li>
+
+            <button
+                class="dropdown-item option-delete"
+                type="button"
+                onclick="deleteService('${serviceId}')">
+
+                🗑️ Delete
+
+            </button>
+
+        </li>
+
+    </ul>
+
+</div>
+            </td>
+
+        `;
+
+        tbody.appendChild(tr);
+
+    });
+
+
+    /* ==========================================
+       إعادة تشغيل DataTable
+    ========================================== */
+
+    if ($.fn.DataTable.isDataTable("#servicesTable")) {
+
+        $("#servicesTable")
+            .DataTable()
+            .destroy();
+
+    }
+
+
+    $("#servicesTable").DataTable({
+
+        pageLength: 10,
+
+        responsive: false,
+
+        autoWidth: false,
+
+        ordering: true,
+
+        searching: true,
+
+        lengthChange: true,
+
+        dom:
+            '<"services-toolbar"Bf>' +
+            'rt' +
+            '<"services-footer"lip>',
+
+        buttons: [
+
+            {
+                extend: "copy",
+                text: "📋 Copy"
+            },
+
+            {
+                extend: "csv",
+                text: "📄 CSV"
+            },
+
+            {
+                extend: "excel",
+                text: "📊 Excel"
+            },
+
+            {
+                extend: "pdf",
+                text: "📕 PDF"
+            },
+
+            {
+                extend: "print",
+                text: "🖨️ Print"
+            },
+
+            {
+                extend: "colvis",
+                text: "👁️ Column visibility"
+            }
+
+        ],
+
+        language: {
+
+            search: "Search:",
+
+            lengthMenu: "Show _MENU_",
+
+            info:
+                "Showing _START_ to _END_ of _TOTAL_",
+
+            infoEmpty:
+                "No services available",
+
+            zeroRecords:
+                "No matching services found",
+
+            paginate: {
+
+                previous: "‹",
+
+                next: "›"
+
+            }
+
+        }
+
+    });
+
+
+    /* تحديث Dashboard */
+
+    if (
+        typeof updateServicesDashboard ===
+        "function"
+    ) {
+
+        updateServicesDashboard();
+
+    }
+
+}
+
+function renderServices() {
+    renderServicesTable();
+}
+
+function viewServiceDetails(identifier) {
+
+    const service = services.find(item =>
+        String(item.id) === String(identifier) ||
+        String(item.jobNo) === String(identifier) ||
+        String(item.callId) === String(identifier)
+    );
+
+    if (!service) {
+
+        console.error(
+            "Service not found:",
+            identifier,
+            services
+        );
+
+        alert("Service not found: " + identifier);
+
+        return;
+    }
+
+
+    /* ==========================================
+       JOB NO
+    ========================================== */
+
+    const jobNo =
+        service.jobNo ||
+        service.callId ||
+        service.id ||
+        "-";
+
+    const setText = (id, value) => {
+
+        const el =
+            document.getElementById(id);
+
+        if (el) {
+
+            el.textContent =
+                value ?? "-";
+
+        }
+
+    };
+
+
+    setText(
+        "detailsJobNo",
+        "Job No: " + jobNo
+    );
+
+    /* Compatibility if old ID still exists */
+    setText(
+        "detailsCallId",
+        "Job No: " + jobNo
+    );
+
+
+    /* ==========================================
+       MEMBER
+    ========================================== */
+
+    setText(
+        "detailsMemberNo",
+        service.memberNo
+    );
+
+    setText(
+        "detailsMemberName",
+        service.memberName
+    );
+
+    setText(
+        "detailsMemberMobile",
+        service.mobile ||
+        service.memberMobile ||
+        service.memberPhone ||
+        service.phone ||
+        "-"
+    );
+
+
+    /* ==========================================
+       VEHICLE
+    ========================================== */
+
+    setText(
+        "detailsVehicleNo",
+        service.vehicleNo ||
+        service.vehicle
+    );
+
+    setText(
+        "detailsDriver",
+        service.driver ||
+        service.driverName
+    );
+
+
+    /* ==========================================
+       CUSTOMER
+    ========================================== */
+
+    setText(
+        "detailsCustomerName",
+        service.customerName ||
+        service.customer
+    );
+
+
+    /* ==========================================
+       SERVICE
+    ========================================== */
+
+    setText(
+        "detailsService",
+        service.service ||
+        service.serviceType
+    );
+
+    setText(
+        "detailsStatus",
+        service.status ||
+        "Pending"
+    );
+
+
+    /* ==========================================
+       LOCATION
+    ========================================== */
+
+    setText(
+        "detailsFrom",
+        service.from ||
+        service.fromArea
+    );
+
+    setText(
+        "detailsTo",
+        service.to ||
+        service.toArea
+    );
+
+
+    /* ==========================================
+       PRICE / KM / DATE
+    ========================================== */
+
+    setText(
+        "detailsPrice",
+        service.price || "0"
+    );
+
+    setText(
+        "detailsKM",
+        service.km || "0"
+    );
+
+    setText(
+        "detailsCreatedAt",
+        service.createdAt ||
+        service.created ||
+        service.date ||
+        "-"
+    );
+
+
+    /* ==========================================
+       OPEN MODAL
+    ========================================== */
+
+    const modalElement =
+        document.getElementById(
+            "serviceDetailsModal"
+        );
+
+    if (!modalElement) {
+
+        console.error(
+            "serviceDetailsModal not found"
+        );
+
+        return;
+    }
+
+
+    const modal =
+        bootstrap.Modal.getOrCreateInstance(
+            modalElement
+        );
+
+    modal.show();
+
+}
+
+/* مهم مع onclick الموجود داخل HTML */
+window.viewServiceDetails = viewServiceDetails;
+
+function generateServiceInfo() {
+
+    // رقم الخدمة يبدأ من 1001
+    const jobNo = 1001 + services.length;
+
+    document.getElementById("jobNo").value = jobNo;
+
+    // التاريخ والوقت الحالي
+    const now = new Date();
+
+    const date =
+        now.getFullYear() + "-" +
+        String(now.getMonth() + 1).padStart(2, "0") + "-" +
+        String(now.getDate()).padStart(2, "0") + " " +
+        String(now.getHours()).padStart(2, "0") + ":" +
+        String(now.getMinutes()).padStart(2, "0");
+["timeCreated", "timeAssigned", "timeStarted", "timeArrived", "timeCompleted"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = id === "timeCreated" && typeof getCurrentTime === "function" ? getCurrentTime() : "--";
+});
+    document.getElementById("date").value = date;
+}
+
+function closeServiceEditor() {
+    const editor = document.getElementById("serviceEditor");
+
+    if (editor) {
+        editor.classList.add("d-none");
+    }
+
+    editingIndex = -1;
+}
+
+async function showAddService() {
+
+    editingIndex = -1;
+    generateServiceInfo();
+
+    const fields = [
+        "company", "customerName", "memberNo", "memberName", "mobile",
+        "expiryDate", "driver", "service", "vehicleNo", "vehicleModel", "color",
+        "from", "to", "km", "price", "notes"
+    ];
+
+    fields.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+    });
+
+    const status = document.getElementById("status");
+    const priority = document.getElementById("priority");
+    if (status) status.value = "Pending";
+    if (priority) priority.value = "Medium";
+
+    const editor = document.getElementById("serviceEditor");
+    if (editor) {
+        editor.classList.remove("d-none");
+        editor.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+}
+
+function editService(identifier) { console.log("Editing service:", identifier); /* ========================================== البحث عن الخدمة ========================================== */ const index = services.findIndex(service => String(service.id) === String(identifier) || String(service.jobNo) === String(identifier) || String(service.callId) === String(identifier) ); if (index === -1) { console.error( "Service not found:", identifier, services ); alert("Service not found: " + identifier); return; } /* الخدمة المطلوبة */ const service = services[index]; /* ========================================== حفظ index للتعديل ========================================== */ editingIndex = index; /* ========================================== تعبئة الحقول ========================================== */ const setValue = (id, value) => { const element = document.getElementById(id); if (element) { element.value = value ?? ""; } }; /* System */ setValue( "jobNo", service.jobNo || service.callId || service.id ); setValue( "date", service.date ); setValue( "status", service.status || "Pending" ); setValue( "priority", service.priority || "Medium" ); /* Customer */ setValue( "company", service.company ); setValue( "customerName", service.customerName || service.customer ); setValue( "memberNo", service.memberNo ); setValue( "memberName", service.memberName ); setValue( "mobile", service.mobile || service.memberMobile || service.memberPhone || service.phone || service.customerMobile || service.customerPhone ); setValue( "expiryDate", service.expiryDate ); /* Driver */ setValue( "driver", service.driver || service.driverName ); /* Service */ setValue( "service", service.service || service.serviceType ); /* Vehicle */ setValue( "vehicleNo", service.vehicleNo || service.vehicle ); setValue( "vehicleModel", service.vehicleModel ); setValue( "color", service.color ); /* Location */ setValue( "from", service.from || service.fromArea ); setValue( "to", service.to || service.toArea ); /* Price */ setValue( "km", service.km ); setValue( "price", service.price ); setValue( "notes", service.notes ); /* ========================================== فتح Service Editor ========================================== */ const editor = document.getElementById( "serviceEditor" ); if (editor) { editor.classList.remove("d-none"); editor.scrollIntoView({ behavior: "smooth", block: "start" }); } console.log( "Editing service:", service ); }
+function deleteService(identifier) {
+
+    const index = services.findIndex(item =>
+        String(item.id) === String(identifier) ||
+        String(item.jobNo) === String(identifier) ||
+        String(item.callId) === String(identifier)
+    );
+
+
+    if (index === -1) {
+
+        console.error(
+            "Service not found:",
+            identifier,
+            services
+        );
+
+        alert(
+            "Service not found: " +
+            identifier
+        );
+
+        return;
+    }
+
+
+    const service =
+        services[index];
+
+
+    const jobNo =
+        service.jobNo ||
+        service.callId ||
+        service.id ||
+        "-";
+
+
+    const confirmed =
+        confirm(
+            "Are you sure you want to delete Job No " +
+            jobNo +
+            "?"
+        );
+
+
+    if (!confirmed) {
+
+        return;
+
+    }
+
+
+    /* حذف الخدمة */
+    services.splice(
+        index,
+        1
+    );
+
+
+    /* حفظ */
+    localStorage.setItem(
+        "services",
+        JSON.stringify(services)
+    );
+
+
+    /* إعادة عرض الجدول */
+    renderServices();
+
+
+    /* تحديث Dashboard */
+    if (
+        typeof updateServicesDashboard ===
+        "function"
+    ) {
+
+        updateServicesDashboard();
+
+    }
+
+
+    /* إغلاق Editor إذا كان مفتوحًا */
+    if (
+        typeof closeServiceEditor ===
+        "function"
+    ) {
+
+        closeServiceEditor();
+
+    }
+
+
+    editingIndex = -1;
+
+
+    console.log(
+        "Service deleted:",
+        service
+    );
+
+}
+async function loadCustomersToEditor(){
+
+    const select = document.getElementById("customerSelect");
+
+    if (!select) return;
+
+    select.innerHTML =
+    '<option value="">Loading Customers...</option>';
+
+    try {
+
+        const res = await fetch("/api/customers");
+        const data = await res.json();
+
+        if (Array.isArray(data)) {
+            customers = data;
+        } else if (Array.isArray(data.customers)) {
+            customers = data.customers;
+        } else if (Array.isArray(data.data)) {
+            customers = data.data;
+        } else {
+            customers = [];
+        }
+
+    } catch (err) {
+
+        console.error("Failed to load customers:", err);
+        customers = [];
+
+    }
+
+    select.innerHTML =
+    '<option value="">Select Customer</option>';
+
+    customers.forEach(c=>{
+
+        select.innerHTML +=
+        `<option value="${c.id}">${c.name || c.fullName || c.memberNo || c.id}</option>`;
+
+    });
+
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+
+
+    const customerSelect =
+        document.getElementById("customerSelect");
+
+
+    if (!customerSelect) {
+        console.warn(
+            "customerSelect element not found"
+        );
+        return;
+    }
+
+
+    customerSelect.addEventListener(
+        "change",
+        function () {
+
+
+            const id = this.value;
+
+
+            const customer =
+                customers.find(
+                    c =>
+                    String(c.id) === String(id)
+                );
+
+
+            if (!customer) return;
+
+
+            const memberNo =
+                document.getElementById("memberNo");
+
+            const mobile =
+                document.getElementById("mobile");
+
+            const customerName =
+                document.getElementById("customerName");
+
+            const customerAddress =
+                document.getElementById("customerAddress");
+
+
+
+            if(memberNo)
+                memberNo.value =
+                customer.memberNo || "";
+
+
+
+            if(mobile)
+                mobile.value =
+                customer.mobile || "";
+
+
+
+            if(customerName)
+                customerName.value =
+                customer.name || "";
+
+
+
+            if(customerAddress)
+                customerAddress.value =
+                customer.address || "";
+
+
+        }
+
+    );
+
+
+});
+
+const driverSelect = document.getElementById("driverSelect");
+
+if (driverSelect) {
+
+    driverSelect.addEventListener("change", function () {
+
+        const id = this.value;
+
+        const driver = drivers.find(
+            d => String(d.id) === String(id)
+        );
+
+        if (!driver) return;
+
+        const driverMobile = document.getElementById("driverMobile");
+        const driverStatus = document.getElementById("driverStatus");
+
+        if (driverMobile) {
+            driverMobile.value = driver.mobile || "";
+        }
+
+        if (driverStatus) {
+            driverStatus.value = driver.status || "";
+        }
+
+    });
+
+}
+
+const vehicleSelect = document.getElementById("vehicleSelect");
+
+if (vehicleSelect) {
+
+    vehicleSelect.addEventListener("change", function () {
+
+        const id = this.value;
+
+        const car = cars.find(
+            c => String(c.id) === String(id)
+        );
+
+        if (!car) return;
+
+        const vehicleNo = document.getElementById("vehicleNo");
+        const vehicleModel = document.getElementById("vehicleModel");
+        const color = document.getElementById("color");
+
+        if (vehicleNo) {
+            vehicleNo.value = car.plate || "";
+        }
+
+        if (vehicleModel) {
+            vehicleModel.value = car.model || "";
+        }
+
+        if (color) {
+            color.value = car.color || "";
+        }
+
+    });
+
+}
+async function loadDriversToEditor(){
+
+    const select = document.getElementById("driverSelect");
+
+    if (!select) return;
+
+    select.innerHTML =
+    '<option value="">Loading Drivers...</option>';
+
+    try {
+
+        const res = await fetch("/api/drivers");
+        const data = await res.json();
+
+        if (Array.isArray(data)) {
+            drivers = data;
+        } else if (Array.isArray(data.drivers)) {
+            drivers = data.drivers;
+        } else if (Array.isArray(data.data)) {
+            drivers = data.data;
+        } else {
+            drivers = [];
+        }
+
+    } catch (err) {
+
+        console.error("Failed to load drivers:", err);
+
+        /*
+         * Some installations expose drivers through /api/cars.
+         * Use those driver records as a safe fallback when available.
+         */
+        drivers = [];
+
+        try {
+
+            const res = await fetch("/api/cars");
+            const data = await res.json();
+
+            const list = Array.isArray(data)
+                ? data
+                : (Array.isArray(data.cars) ? data.cars : []);
+
+            const seen = new Set();
+
+            list.forEach(car => {
+
+                const d = car && car.driver;
+
+                if (!d) return;
+
+                if (typeof d === "object" && d.id != null) {
+
+                    if (!seen.has(String(d.id))) {
+                        seen.add(String(d.id));
+                        drivers.push(d);
+                    }
+
+                }
+
+            });
+
+        } catch (fallbackErr) {
+
+            console.error("Failed to load driver fallback:", fallbackErr);
+
+        }
+
+    }
+
+    select.innerHTML =
+    '<option value="">Select Driver</option>';
+
+    drivers.forEach(d=>{
+
+        select.innerHTML +=
+        `<option value="${d.id}">${d.name || d.fullName || d.mobile || d.id}</option>`;
+
+    });
+
+}
+
+async function loadVehiclesToEditor(){
+    // Customer / Driver / Vehicle panels were removed from Service Editor.
+    // Keep this function for backward compatibility without touching a missing element.
+    return;
+}
+
+let editingIndex = -1;
+function viewTimeline(index) {
+    const service = services[index];
+
+    if (!service) {
+        alert("Service not found");
+        return;
+    }
+
+    alert("Timeline Service : " + (service.jobNo || ""));
+}
+
+function printInvoice(index) {
+    const service = services[index];
+
+    if (!service) {
+        alert("Service not found");
+        return;
+    }
+
+    alert("Invoice Service : " + (service.jobNo || ""));
+}
+
+function viewService(index) {
+    const service = services[index];
+
+    if (!service) {
+        alert("Service not found");
+        return;
+    }
+
+    console.log(service);
+    alert(JSON.stringify(service, null, 2));
+}
+
+/*
+ * The HTML uses inline onclick handlers.
+ * Explicitly expose these functions on window so they remain
+ * available even if this script is loaded in a scoped context.
+ */
+window.viewTimeline = viewTimeline;
+window.printInvoice = printInvoice;
+window.viewService = viewService;
+
+function editService(index) {
+
+    const service = services[index];
+    if (!service) {
+        alert("Service not found");
+        return;
+    }
+
+    editingIndex = index;
+
+    const setValue = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value ?? "";
+    };
+
+    setValue("jobNo", service.jobNo);
+    setValue("date", service.date);
+    setValue("company", service.company);
+    setValue("customerName", service.customerName);
+    setValue("memberNo", service.memberNo);
+    setValue("memberName", service.memberName);
+    setValue("mobile", service.mobile);
+    setValue("expiryDate", service.expiryDate);
+    setValue("driver", service.driver);
+    setValue("vehicleNo", service.vehicleNo);
+    setValue("vehicleModel", service.vehicleModel);
+    setValue("color", service.color);
+    setValue("service", service.service);
+    setValue("from", service.from);
+    setValue("to", service.to);
+    setValue("km", service.km);
+    setValue("price", service.price);
+    setValue("notes", service.notes);
+    setValue("status", service.status || "Pending");
+    setValue("priority", service.priority || "Medium");
+
+    const editor = document.getElementById("serviceEditor");
+    if (editor) {
+        editor.classList.remove("d-none");
+        editor.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+}
+
+window.editService = editService;
+
+function saveService() {
+
+    const getValue = id => {
+        const el = document.getElementById(id);
+        return el ? el.value.trim() : "";
+    };
+
+    const data = {
+        jobNo: getValue("jobNo"),
+        date: getValue("date"),
+
+        // Customer information
+        company: getValue("company"),
+        customerName: getValue("customerName"),
+        memberNo: getValue("memberNo"),
+        memberName: getValue("memberName"),
+        mobile: getValue("mobile"),
+        expiryDate: getValue("expiryDate"),
+
+        // Driver / vehicle
+        driver: getValue("driver"),
+        vehicleNo: getValue("vehicleNo"),
+        vehicleModel: getValue("vehicleModel"),
+        color: getValue("color"),
+
+        // Service
+        service: getValue("service"),
+        from: getValue("from"),
+        to: getValue("to"),
+        km: getValue("km"),
+        price: getValue("price"),
+        notes: getValue("notes"),
+
+        // Keep these internally for dashboard/filtering
+        status: getValue("status") || "Pending",
+        priority: getValue("priority") || "Medium",
+
+        createdAt: getValue("createdAt") || new Date().toISOString()
+    };
+
+    if (editingIndex === -1) {
+        services.push(data);
+    } else {
+        services[editingIndex] = {
+            ...services[editingIndex],
+            ...data,
+            createdAt: services[editingIndex].createdAt || data.createdAt
+        };
+    }
+
+    localStorage.setItem("services", JSON.stringify(services));
+
+    renderServices();
+    closeServiceEditor();
+
+    console.log("Service saved:", data);
+}
+
+document.addEventListener("DOMContentLoaded",()=>{
+
+    const search=document.getElementById("serviceSearch");
+
+    if(search){
+
+        search.addEventListener("keyup",renderServices);
+
+    }
+
+});
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Services Modal -->
+<div id="servicesModal" class="modal fade" tabindex="-1">
+    <div class="modal-dialog modal-fullscreen">
+        <div class="modal-content">
+
+            <div class="modal-header bg-dark text-white">
+                <h4>📝 إدارة الخدمات</h4>
+
+                <button class="btn btn-danger"
+                        onclick="closeServices()">
+                    ✖
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+            <!-- ===== Services Dashboard ===== -->
+
+<div class="row mb-3 g-3">
+
+    <div class="col-md-2">
+        <div class="card bg-primary text-white shadow">
+            <div class="card-body text-center">
+                <h3 id="totalServices">0</h3>
+                <small>Total Services</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-2">
+        <div class="card bg-warning shadow">
+            <div class="card-body text-center">
+                <h3 id="pendingServices">0</h3>
+                <small>Pending</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-2">
+        <div class="card bg-info text-white shadow">
+            <div class="card-body text-center">
+                <h3 id="assignedServices">0</h3>
+                <small>Assigned</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-2">
+        <div class="card bg-success text-white shadow">
+            <div class="card-body text-center">
+                <h3 id="completedServices">0</h3>
+                <small>Completed</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-2">
+        <div class="card bg-danger text-white shadow">
+            <div class="card-body text-center">
+                <h3 id="cancelledServices">0</h3>
+                <small>Cancelled</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-2">
+        <div class="card bg-dark text-warning shadow">
+            <div class="card-body text-center">
+                <h3 id="servicesRevenue">0</h3>
+                <small>Revenue</small>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+
+<div class="d-flex gap-2 mb-3 flex-wrap">
+
+<button class="btn btn-outline-light"
+onclick="filterServices('ALL')">
+📋 All
+</button>
+
+<button class="btn btn-outline-warning"
+onclick="filterServices('Pending')">
+⏳ Pending
+</button>
+
+<button class="btn btn-outline-info"
+onclick="filterServices('Assigned')">
+🚚 Assigned
+</button>
+
+<button class="btn btn-outline-primary"
+onclick="filterServices('On Route')">
+📍 On Route
+</button>
+
+<button class="btn btn-outline-success"
+onclick="filterServices('Completed')">
+✔ Completed
+</button>
+
+<button class="btn btn-outline-danger"
+onclick="filterServices('Cancelled')">
+❌ Cancelled
+</button>
+
+<div class="ms-auto d-flex gap-2">
+
+<input
+id="serviceSearch"
+class="form-control"
+placeholder="Search Service">
+
+<button
+class="btn btn-success"
+onclick="showAddService()">
+
+➕ New Service
+
+</button>
+
+</div>
+
+</div>
+
+<div id="serviceEditor" class="card shadow mb-4 d-none">
+
+    <div class="card-header bg-primary text-white d-flex justify-content-between">
+        <h4 class="mb-0">🚚 Service Editor</h4>
+        <div>
+            <button class="btn btn-success btn-sm" onclick="saveService()">💾 Save</button>
+            <button class="btn btn-secondary btn-sm" onclick="closeServiceEditor()">✖ Close</button>
+        </div>
+    </div>
+
+    <div class="card-body">
+
+        <!-- System fields kept hidden -->
+        <input type="hidden" id="jobNo">
+        <input type="hidden" id="date">
+        <input type="hidden" id="status" value="Pending">
+        <input type="hidden" id="priority" value="Medium">
+
+        <div class="row g-3">
+
+            <div class="col-md-4">
+                <label>Company</label>
+                <input id="company" class="form-control" placeholder="Company">
+            </div>
+
+            <div class="col-md-4">
+                <label>Customer Name</label>
+                <input id="customerName" class="form-control" placeholder="Customer Name">
+            </div>
+
+            <div class="col-md-4">
+                <label>Member No</label>
+                <input id="memberNo" class="form-control" placeholder="Member No">
+            </div>
+
+            <div class="col-md-4">
+                <label>Member Name</label>
+                <input id="memberName" class="form-control" placeholder="Member Name">
+            </div>
+
+            <div class="col-md-4">
+                <label>Mobile</label>
+                <input id="mobile" class="form-control" placeholder="Mobile">
+            </div>
+
+            <div class="col-md-4">
+                <label>Expiry Date</label>
+                <input id="expiryDate" type="date" class="form-control">
+            </div>
+
+            <div class="col-md-4">
+                <label>Driver</label>
+                <input id="driver" class="form-control" placeholder="Driver">
+            </div>
+
+            <div class="col-md-4">
+                <label>Service</label>
+                <input id="service" class="form-control" placeholder="Service">
+            </div>
+
+            <div class="col-md-4">
+                <label>Vehicle No</label>
+                <input id="vehicleNo" class="form-control" placeholder="Vehicle No">
+            </div>
+
+            <div class="col-md-4">
+                <label>Vehicle Model</label>
+                <input id="vehicleModel" class="form-control" placeholder="Vehicle Model">
+            </div>
+
+            <div class="col-md-4">
+                <label>Color</label>
+                <input id="color" class="form-control" placeholder="Color">
+            </div>
+
+            <div class="col-md-6">
+                <label>From</label>
+                <input id="from" class="form-control" placeholder="From">
+            </div>
+
+            <div class="col-md-6">
+                <label>To</label>
+                <input id="to" class="form-control" placeholder="To">
+            </div>
+
+            <div class="col-md-4">
+                <label>KM</label>
+                <input id="km" class="form-control" placeholder="KM">
+            </div>
+
+            <div class="col-md-4">
+                <label>Price</label>
+                <input id="price" class="form-control" placeholder="Price">
+            </div>
+
+            <div class="col-md-4">
+                <label>Notes</label>
+                <textarea id="notes" class="form-control" rows="2" placeholder="Notes"></textarea>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table id="servicesTable" class="table align-middle">
+        <thead>
+            <tr>
+                <th>Job No</th>
+                <th>Vehicle No</th>
+                <th>Member No</th>
+                <th>Member Name</th>
+                <th>Member Mobile</th>
+                <th>Date</th>
+                <th>Customer Name</th>
+                <th>From Area</th>
+                <th>To Area</th>
+                <th>Created At</th>
+                <th>Price</th>
+                <th>KM</th>
+                <th>Options</th>
+            </tr>
+        </thead>
+
+        <tbody id="servicesBody"></tbody>
+    </table>
+</div>
+
+<!-- =========================================
+     SERVICE DETAILS MODAL
+========================================= -->
+
+<div class="modal fade"
+     id="serviceDetailsModal"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+
+        <div class="modal-content service-details-modal">
+
+            <!-- Header -->
+
+            <div class="modal-header">
+
+                <div>
+                    <h5 class="modal-title">
+                        🚚 Service Details
+                    </h5>
+
+                    <small id="detailsCallId">
+                        Job No: -
+                    </small>
+                </div>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal">
+                </button>
+
+            </div>
+
+
+            <!-- Body -->
+
+            <div class="modal-body">
+
+                <div class="row g-3">
+
+
+                    <!-- MEMBER -->
+
+                    <div class="col-md-6">
+
+                        <div class="details-card">
+
+                            <h6>
+                                👤 Member Information
+                            </h6>
+
+                            <div class="details-row">
+                                <span>Member No</span>
+                                <strong id="detailsMemberNo">-</strong>
+                            </div>
+
+                            <div class="details-row">
+                                <span>Member Name</span>
+                                <strong id="detailsMemberName">-</strong>
+                            </div>
+
+                            <div class="details-row">
+                                <span>Member Mobile</span>
+                                <strong id="detailsMemberMobile">-</strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- VEHICLE -->
+
+                    <div class="col-md-6">
+
+                        <div class="details-card">
+
+                            <h6>
+                                🚗 Vehicle Information
+                            </h6>
+
+                            <div class="details-row">
+                                <span>Vehicle No</span>
+                                <strong id="detailsVehicleNo">-</strong>
+                            </div>
+
+                            <div class="details-row">
+                                <span>Driver</span>
+                                <strong id="detailsDriver">-</strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- CUSTOMER -->
+
+                    <div class="col-md-6">
+
+                        <div class="details-card">
+
+                            <h6>
+                                👨‍💼 Customer
+                            </h6>
+
+                            <div class="details-row">
+                                <span>Customer Name</span>
+                                <strong id="detailsCustomerName">-</strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- SERVICE -->
+
+                    <div class="col-md-6">
+
+                        <div class="details-card">
+
+                            <h6>
+                                🛠 Service
+                            </h6>
+
+                            <div class="details-row">
+                                <span>Service</span>
+                                <strong id="detailsService">-</strong>
+                            </div>
+
+                            <div class="details-row">
+                                <span>Status</span>
+                                <strong id="detailsStatus">-</strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- LOCATION -->
+
+                    <div class="col-12">
+
+                        <div class="details-card">
+
+                            <h6>
+                                📍 Location
+                            </h6>
+
+                            <div class="row">
+
+                                <div class="col-md-6">
+
+                                    <div class="location-box from-location">
+
+                                        <span>FROM</span>
+
+                                        <strong id="detailsFrom">
+                                            -
+                                        </strong>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="col-md-6">
+
+                                    <div class="location-box to-location">
+
+                                        <span>TO</span>
+
+                                        <strong id="detailsTo">
+                                            -
+                                        </strong>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- PAYMENT -->
+
+                    <div class="col-md-4">
+
+                        <div class="details-card">
+
+                            <h6>💰 Price</h6>
+
+                            <div class="big-value">
+                                <span id="detailsPrice">0</span>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- KM -->
+
+                    <div class="col-md-4">
+
+                        <div class="details-card">
+
+                            <h6>📏 Distance</h6>
+
+                            <div class="big-value">
+                                <span id="detailsKM">0</span> KM
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- DATE -->
+
+                    <div class="col-md-4">
+
+                        <div class="details-card">
+
+                            <h6>📅 Created</h6>
+
+                            <div class="big-value small-value">
+                                <span id="detailsCreatedAt">-</span>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Footer -->
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal">
+
+                    Close
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+
+<!-- ===== LIVE VOICE CALL UI ===== -->
+<div id="adminVoiceCallModal" class="voice-call-modal" aria-live="polite">
+  <div class="voice-call-card">
+    <div class="voice-call-avatar">📞</div>
+    <div id="adminVoiceCallName" class="voice-call-name">مكالمة صوتية</div>
+    <div id="adminVoiceCallStatus" class="voice-call-status">جاهز</div>
+    <div class="voice-call-actions">
+      <button id="adminVoiceAccept" class="voice-call-accept" type="button">✅ قبول</button>
+      <button id="adminVoiceReject" class="voice-call-reject" type="button">❌ رفض</button>
+      <button id="adminVoiceMute" class="voice-call-mute" type="button" style="display:none">🔇 كتم</button>
+      <button id="adminVoiceEnd" class="voice-call-end" type="button" style="display:none">📞 إنهاء</button>
+    </div>
+  </div>
+</div>
+<audio id="adminVoiceRemoteAudio" autoplay playsinline></audio>
+<script>
+(function(){
+'use strict';
+const socketRef=window.socket||(typeof socket!=='undefined'?socket:null);
+if(!socketRef){console.error('[VOICE ADMIN] Socket.IO not found');return;}
+
+const modal=document.getElementById('adminVoiceCallModal');
+const nameEl=document.getElementById('adminVoiceCallName');
+const statusEl=document.getElementById('adminVoiceCallStatus');
+const accept=document.getElementById('adminVoiceAccept');
+const reject=document.getElementById('adminVoiceReject');
+const mute=document.getElementById('adminVoiceMute');
+const end=document.getElementById('adminVoiceEnd');
+const btn=document.getElementById('adminVoiceCallBtn');
+const audio=document.getElementById('adminVoiceRemoteAudio');
+
+let pc=null;
+let stream=null;
+let callOrderId=null;
+let state='idle';
+let muted=false;
+let remoteCandidateQueue=[];
+let pendingLocalIce=[];
+
+const rtcConfig={
+  iceServers:[
+    {urls:'stun:stun.l.google.com:19302'},
+    {urls:'stun:stun1.l.google.com:19302'}
+  ]
+};
+
+function log(event,data={}){console.log('[VOICE ADMIN '+event+']',data);}
+function setStatus(t){statusEl.textContent=t;log('STATUS',{status:t});}
+function openUI(title,status){nameEl.textContent=title;setStatus(status);modal.classList.add('show');}
+function controls(mode){
+  const incoming=mode==='incoming';
+  const active=mode==='active';
+  accept.style.display=incoming?'inline-block':'none';
+  reject.style.display=(incoming||active)?'inline-block':'none';
+  mute.style.display=active?'inline-block':'none';
+  end.style.display=active?'inline-block':'none';
+}
+function closeUI(){modal.classList.remove('show');}
+function currentOrder(){
+  try{return typeof currentOrderId!=='undefined'&&currentOrderId?String(currentOrderId):'';}
+  catch(e){return '';}
+}
+function cleanup(sendEnd){
+  if(sendEnd&&callOrderId){
+    log('END SEND',{orderId:String(callOrderId)});
+    socketRef.emit('voiceCallEnded',{orderId:String(callOrderId)});
+  }
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(pc){try{pc.close()}catch(e){}}
+  pc=null;stream=null;callOrderId=null;state='idle';muted=false;
+  remoteCandidateQueue=[];pendingLocalIce=[];
+  mute.classList.remove('active');mute.textContent='🔇 كتم';closeUI();
+  if(btn){btn.disabled=!currentOrder();btn.classList.remove('calling');}
+}
+function setupPeer(){
+  if(pc)return pc;
+  pc=new RTCPeerConnection(rtcConfig);
+  log('PEER CREATED',{orderId:callOrderId});
+  pc.onicecandidate=e=>{
+    if(!e.candidate||!callOrderId)return;
+    const payload={orderId:String(callOrderId),candidate:e.candidate};
+    if(!pc.remoteDescription){pendingLocalIce.push(payload);log('ICE QUEUED',{orderId:String(callOrderId)});return;}
+    log('ICE SEND',{orderId:String(callOrderId)});
+    socketRef.emit('voiceWebRTCIce',payload);
+  };
+  pc.ontrack=e=>{
+    log('REMOTE TRACK',{orderId:String(callOrderId)});
+    audio.srcObject=e.streams[0];
+    audio.play().catch(err=>log('AUDIO PLAY BLOCKED',{message:err.message}));
+  };
+  pc.onconnectionstatechange=()=>{
+    if(!pc)return;
+    const s=pc.connectionState;
+    log('CONNECTION STATE',{state:s});
+    if(s==='connected'){state='connected';setStatus('🟢 متصل صوتياً');controls('active');}
+    else if(s==='connecting')setStatus('🔄 جارٍ الاتصال...');
+    else if(['failed','disconnected'].includes(s)){setStatus('⚠️ انقطع الاتصال');setTimeout(()=>cleanup(false),1000);}
+  };
+  return pc;
+}
+async function flushLocalIce(){
+  if(!callOrderId||!pc?.remoteDescription)return;
+  const queue=pendingLocalIce.splice(0);
+  for(const payload of queue){log('ICE SEND QUEUED',{orderId:String(callOrderId)});socketRef.emit('voiceWebRTCIce',payload);}
+}
+async function addQueuedRemoteIce(){
+  if(!pc?.remoteDescription)return;
+  const queue=remoteCandidateQueue.splice(0);
+  for(const c of queue){try{await pc.addIceCandidate(c);log('ICE QUEUED ADDED');}catch(e){console.warn('[VOICE ADMIN] queued ICE failed',e);}}
+}
+async function microphone(){
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('getUserMedia unavailable');
+  if(stream)return;
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+  log('MICROPHONE READY');
+  const peer=setupPeer();
+  stream.getTracks().forEach(t=>peer.addTrack(t,stream));
+}
+async function start(){
+  const id=currentOrder();
+  if(!id){alert('اختر طلب العميل أولاً.');return;}
+  if(state!=='idle')return;
+  callOrderId=id;state='calling';openUI('اتصال بالعميل','📞 جارٍ طلب المكالمة...');controls('active');setStatus('📞 في انتظار قبول العميل...');
+  try{
+    if(typeof joinOrderRoom==='function')joinOrderRoom(id);
+    setupPeer();await microphone();
+    log('REQUEST SEND',{orderId:id,socketId:socketRef.id});
+    socketRef.emit('voiceCallRequest',{orderId:id,caller:'admin',callerName:'الأدمن'});
+    btn.classList.add('calling');
+  }catch(e){console.error('[VOICE ADMIN] start failed',e);alert('تعذر الوصول إلى الميكروفون. اسمح بالميكروفون ثم حاول مرة أخرى.');cleanup(false);}
+}
+async function acceptIncoming(){
+  try{
+    state='answering';controls('active');openUI('مكالمة واردة من العميل','🔄 جارٍ تشغيل الميكروفون...');
+    if(callOrderId&&typeof joinOrderRoom==='function')joinOrderRoom(callOrderId);
+    setupPeer();await microphone();
+    log('ACCEPT SEND',{orderId:String(callOrderId)});
+    socketRef.emit('voiceCallAccepted',{orderId:String(callOrderId)});
+    setStatus('🔄 جارٍ إنشاء الاتصال...');
+  }catch(e){
+    console.error('[VOICE ADMIN] accept failed',e);
+    socketRef.emit('voiceCallRejected',{orderId:String(callOrderId),reason:'microphone'});cleanup(false);
+  }
+}
+socketRef.on('voiceCallIncoming',data=>{
+  const id=String(data?.orderId||'');
+  log('INCOMING',{data,currentOrder:currentOrder(),state});
+  if(!data||!id||data.caller!=='client'||state!=='idle')return;
+
+  // أهم إصلاح: لا نشترط أن يكون الأدمن قد فتح الطلب مسبقاً.
+  // نحدد الطلب تلقائياً ثم ننضم للغرفة قبل قبول المكالمة.
+  if(typeof orders!=='undefined'&&Array.isArray(orders)){
+    const exists=orders.some(o=>String(o.id)===id);
+    if(exists){
+      try{if(typeof openOrder==='function')openOrder(id);else currentOrderId=id;}
+      catch(e){currentOrderId=id;}
+    }else{
+      currentOrderId=id;
+    }
+  }else{
+    currentOrderId=id;
+  }
+
+  callOrderId=id;
+  if(typeof joinOrderRoom==='function')joinOrderRoom(id);
+  state='incoming';
+  openUI('📞 مكالمة واردة من العميل',data.callerPhone?('الرقم: '+data.callerPhone):'العميل يطلب التحدث معك صوتياً');
+  controls('incoming');
+  try{if(typeof playNotify==='function')playNotify()}catch(e){}
+});
+
+socketRef.on('voiceCallAccepted',async data=>{
+  log('ACCEPTED',{data});
+  if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
+  try{
+    const peer=setupPeer();
+    const offer=await peer.createOffer();
+    await peer.setLocalDescription(offer);
+    log('OFFER SEND',{orderId:String(callOrderId)});
+    socketRef.emit('voiceWebRTCOffer',{orderId:String(callOrderId),offer:peer.localDescription});
+    setStatus('🔄 جارٍ إنشاء الاتصال...');
+  }catch(e){console.error('[VOICE ADMIN] offer failed',e);cleanup(true);}
+});
+
+socketRef.on('voiceWebRTCOffer',async data=>{
+  log('OFFER RECEIVED',{orderId:data?.orderId});
+  if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
+  try{
+    const peer=setupPeer();
+    if(!stream)await microphone();
+    await peer.setRemoteDescription(new RTCSessionDescription(data.offer));
+    await addQueuedRemoteIce();
+    await flushLocalIce();
+    const answer=await peer.createAnswer();
+    await peer.setLocalDescription(answer);
+    log('ANSWER SEND',{orderId:String(callOrderId)});
+    socketRef.emit('voiceWebRTCAnswer',{orderId:String(callOrderId),answer:peer.localDescription});
+  }catch(e){console.error('[VOICE ADMIN] offer handling failed',e);}
+});
+
+socketRef.on('voiceWebRTCAnswer',async data=>{
+  log('ANSWER RECEIVED',{orderId:data?.orderId});
+  if(!pc||!callOrderId||String(data.orderId)!==String(callOrderId))return;
+  try{
+    await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+    await addQueuedRemoteIce();
+    await flushLocalIce();
+  }catch(e){console.error('[VOICE ADMIN] answer failed',e);}
+});
+
+socketRef.on('voiceWebRTCIce',async data=>{
+  if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
+  try{
+    const c=new RTCIceCandidate(data.candidate);
+    if(pc?.remoteDescription?.type){await pc.addIceCandidate(c);log('ICE RECEIVED');}
+    else{remoteCandidateQueue.push(c);log('ICE RECEIVED QUEUED');}
+  }catch(e){console.warn('[VOICE ADMIN] ICE failed',e);}
+});
+
+socketRef.on('voiceCallRejected',data=>{log('REJECTED',{data});if(!callOrderId||String(data.orderId)!==String(callOrderId))return;setStatus('❌ تم رفض المكالمة');setTimeout(()=>cleanup(false),800);});
+socketRef.on('voiceCallEnded',data=>{log('ENDED',{data});if(!callOrderId||String(data.orderId)!==String(callOrderId))return;setStatus('📞 انتهت المكالمة');setTimeout(()=>cleanup(false),500);});
+
+accept.onclick=acceptIncoming;
+reject.onclick=()=>{if(callOrderId)socketRef.emit('voiceCallRejected',{orderId:String(callOrderId)});cleanup(false);};
+end.onclick=()=>cleanup(true);
+mute.onclick=()=>{if(!stream)return;muted=!muted;stream.getAudioTracks().forEach(t=>t.enabled=!muted);mute.classList.toggle('active',muted);mute.textContent=muted?'🔊 إلغاء الكتم':'🔇 كتم';};
+window.voiceCallAdmin={start,cleanup};
+window.addEventListener('beforeunload',()=>{if(callOrderId)socketRef.emit('voiceCallEnded',{orderId:String(callOrderId)});});
+setInterval(()=>{if(btn)btn.disabled=!currentOrder()||state!=='idle';},500);
+})();
+</script>
+</body>
+</html>

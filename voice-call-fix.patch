@@ -1,0 +1,874 @@
+--- original/server.js
++++ modified/server.js
+@@ -927,12 +927,17 @@
+ 
+     ({ orderId })=>{
+ 
+-        socket.join(orderId);
+-
+-        console.log(
+-            'JOIN ROOM:',
+-            orderId
+-        );
++        const room = String(orderId || '');
++        if(!room) return;
++
++        if(socket.rooms.has(room)){
++            console.log('[ROOM] ALREADY JOINED:', room, 'socket:', socket.id);
++            return;
++        }
++
++        socket.join(room);
++
++        console.log('[ROOM] JOIN:', room, 'socket:', socket.id);
+ 
+     });
+ 
+@@ -1016,35 +1021,142 @@
+ 
+ 
+ /* ===== LIVE VOICE CALL / WEBRTC SIGNALING ===== */
++const voiceRoomInfo = new Map();
++
++function voiceRoomMembers(orderId){
++    const room = String(orderId || '');
++    if(!room) return [];
++    const members = io.sockets.adapter.rooms.get(room);
++    return members ? [...members] : [];
++}
++
++function voiceLog(event, data={}){
++    console.log(`[VOICE ${event}]`, JSON.stringify(data));
++}
++
+ socket.on('voiceCallRequest',(data={})=>{
+-    if(!data.orderId)return;
+-    socket.to(String(data.orderId)).emit('voiceCallIncoming',{
+-        orderId:String(data.orderId),caller:data.caller||'client',callerName:data.callerName||'',callerPhone:data.callerPhone||'',at:Date.now()
+-    });
+-});
++    const orderId = String(data.orderId || '');
++    if(!orderId){
++        voiceLog('REQUEST REJECTED', {socketId:socket.id, reason:'missing orderId'});
++        return;
++    }
++
++    const membersBefore = voiceRoomMembers(orderId);
++    voiceRoomInfo.set(orderId, {
++        callerSocketId: socket.id,
++        caller: data.caller || 'client',
++        createdAt: Date.now()
++    });
++
++    voiceLog('REQUEST', {
++        socketId: socket.id,
++        orderId,
++        caller: data.caller || 'client',
++        members: membersBefore
++    });
++
++    socket.to(orderId).emit('voiceCallIncoming',{
++        orderId,
++        caller:data.caller || 'client',
++        callerName:data.callerName || '',
++        callerPhone:data.callerPhone || '',
++        at:Date.now()
++    });
++
++    voiceLog('INCOMING SENT', {
++        from: socket.id,
++        orderId,
++        recipients: membersBefore.filter(id => id !== socket.id)
++    });
++});
++
+ socket.on('voiceCallAccepted',(data={})=>{
+-    if(!data.orderId)return;
+-    socket.to(String(data.orderId)).emit('voiceCallAccepted',{orderId:String(data.orderId),at:Date.now()});
+-});
++    const orderId = String(data.orderId || '');
++    if(!orderId) return;
++
++    voiceLog('ACCEPTED', {
++        socketId:socket.id,
++        orderId,
++        members:voiceRoomMembers(orderId)
++    });
++
++    socket.to(orderId).emit('voiceCallAccepted',{
++        orderId,
++        at:Date.now()
++    });
++});
++
+ socket.on('voiceCallRejected',(data={})=>{
+-    if(!data.orderId)return;
+-    socket.to(String(data.orderId)).emit('voiceCallRejected',{orderId:String(data.orderId),reason:data.reason||'rejected',at:Date.now()});
+-});
++    const orderId = String(data.orderId || '');
++    if(!orderId) return;
++
++    voiceLog('REJECTED', {
++        socketId:socket.id,
++        orderId,
++        reason:data.reason || 'rejected'
++    });
++
++    socket.to(orderId).emit('voiceCallRejected',{
++        orderId,
++        reason:data.reason || 'rejected',
++        at:Date.now()
++    });
++});
++
+ socket.on('voiceCallEnded',(data={})=>{
+-    if(!data.orderId)return;
+-    socket.to(String(data.orderId)).emit('voiceCallEnded',{orderId:String(data.orderId),at:Date.now()});
+-});
++    const orderId = String(data.orderId || '');
++    if(!orderId) return;
++
++    voiceLog('ENDED', {socketId:socket.id, orderId});
++    socket.to(orderId).emit('voiceCallEnded',{orderId,at:Date.now()});
++    voiceRoomInfo.delete(orderId);
++});
++
+ socket.on('voiceWebRTCOffer',(data={})=>{
+-    if(!data.orderId||!data.offer)return;
+-    socket.to(String(data.orderId)).emit('voiceWebRTCOffer',{orderId:String(data.orderId),offer:data.offer});
+-});
++    const orderId = String(data.orderId || '');
++    if(!orderId || !data.offer) return;
++
++    voiceLog('OFFER', {
++        socketId:socket.id,
++        orderId,
++        members:voiceRoomMembers(orderId)
++    });
++
++    socket.to(orderId).emit('voiceWebRTCOffer',{
++        orderId,
++        offer:data.offer
++    });
++});
++
+ socket.on('voiceWebRTCAnswer',(data={})=>{
+-    if(!data.orderId||!data.answer)return;
+-    socket.to(String(data.orderId)).emit('voiceWebRTCAnswer',{orderId:String(data.orderId),answer:data.answer});
+-});
++    const orderId = String(data.orderId || '');
++    if(!orderId || !data.answer) return;
++
++    voiceLog('ANSWER', {
++        socketId:socket.id,
++        orderId,
++        members:voiceRoomMembers(orderId)
++    });
++
++    socket.to(orderId).emit('voiceWebRTCAnswer',{
++        orderId,
++        answer:data.answer
++    });
++});
++
+ socket.on('voiceWebRTCIce',(data={})=>{
+-    if(!data.orderId||!data.candidate)return;
+-    socket.to(String(data.orderId)).emit('voiceWebRTCIce',{orderId:String(data.orderId),candidate:data.candidate});
++    const orderId = String(data.orderId || '');
++    if(!orderId || !data.candidate) return;
++
++    voiceLog('ICE', {
++        socketId:socket.id,
++        orderId
++    });
++
++    socket.to(orderId).emit('voiceWebRTCIce',{
++        orderId,
++        candidate:data.candidate
++    });
+ });
+ 
+     /* ===== TYPING ===== */
+--- original/index.html
++++ modified/index.html
+@@ -2562,6 +2562,18 @@
+ const servicesBox = document.getElementById('servicesBox');
+ const locationText = document.getElementById('locationText');
+ const socket = io();
++const joinedOrderRooms = new Set();
++function joinOrderRoom(id){
++    const room = String(id || '');
++    if(!room) return;
++    if(joinedOrderRooms.has(room)){
++        console.log('[ROOM CUSTOMER] already joined:', room);
++        return;
++    }
++    joinedOrderRooms.add(room);
++    console.log('[ROOM CUSTOMER] joining:', room, 'socket:', socket.id);
++    socket.emit('joinOrderRoom',{orderId:room});
++}
+ 
+ socket.on('connect', () => {
+     socket.emit('registerRole','customer');
+@@ -2570,17 +2582,14 @@
+ 
+     if(orderId){
+ 
+-        socket.emit('joinOrderRoom', {
+-            orderId
+-        });
++        joinOrderRoom(orderId);
+     }
+ 
+ });
+ 
+ socket.on('disconnect', () => {
+-
+     console.log('Socket Disconnected');
+-
++    joinedOrderRooms.clear();
+ });
+ 
+ /* ===== الطلب السريع ===== */
+@@ -2596,9 +2605,7 @@
+         orderId
+     );
+ 
+-    socket.emit('joinOrderRoom', {
+-        orderId
+-    });
++    joinOrderRoom(orderId);
+ 
+     appendMessage(
+         'admin',
+@@ -3833,7 +3840,7 @@
+         orderId = data.orderId;
+         localStorage.setItem('savedOrderId', orderId);
+ 
+-        socket.emit('joinOrderRoom',{ orderId });
++        joinOrderRoom(orderId);
+ 
+         
+         chatBox.style.display = 'flex';
+@@ -4390,55 +4397,299 @@
+ <script>
+ (function(){
+ 'use strict';
+-const socketRef=window.socket||(typeof socket!=='undefined'?socket:null);if(!socketRef){console.error('VoiceCall Customer: Socket.IO not found');return}
+-const modal=document.getElementById('customerVoiceCallModal'),nameEl=document.getElementById('customerVoiceCallName'),statusEl=document.getElementById('customerVoiceCallStatus'),accept=document.getElementById('customerVoiceAccept'),reject=document.getElementById('customerVoiceReject'),mute=document.getElementById('customerVoiceMute'),end=document.getElementById('customerVoiceEnd'),btn=document.getElementById('customerVoiceCallBtn'),audio=document.getElementById('customerVoiceRemoteAudio');
++const socketRef=window.socket||(typeof socket!=='undefined'?socket:null);
++if(!socketRef){console.error('[VOICE CUSTOMER] Socket.IO not found');return;}
++
++const modal=document.getElementById('customerVoiceCallModal');
++const nameEl=document.getElementById('customerVoiceCallName');
++const statusEl=document.getElementById('customerVoiceCallStatus');
++const accept=document.getElementById('customerVoiceAccept');
++const reject=document.getElementById('customerVoiceReject');
++const mute=document.getElementById('customerVoiceMute');
++const end=document.getElementById('customerVoiceEnd');
++const btn=document.getElementById('customerVoiceCallBtn');
++const audio=document.getElementById('customerVoiceRemoteAudio');
+ const floatingBtn=document.getElementById('customerVoiceFloatingBtn');
+ const bottomBtn=document.getElementById('bottomVoiceCallBtn');
+-let pc=null,stream=null,callOrderId=null,state='idle',muted=false,remoteCandidateQueue=[];
+-const rtcConfig={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+-function currentOrder(){try{return typeof orderId!=='undefined'&&orderId?String(orderId):String(localStorage.getItem('savedOrderId')||'')}catch(e){return String(localStorage.getItem('savedOrderId')||'')}}
+-function setStatus(t){statusEl.textContent=t}function openUI(t,s){nameEl.textContent=t;setStatus(s);modal.classList.add('show')}function controls(mode){const incoming=mode==='incoming',active=mode==='active';accept.style.display=incoming?'inline-block':'none';reject.style.display=(incoming||active)?'inline-block':'none';mute.style.display=active?'inline-block':'none';end.style.display=active?'inline-block':'none'}
+-function cleanup(sendEnd){if(sendEnd&&callOrderId)socketRef.emit('voiceCallEnded',{orderId:String(callOrderId)});if(stream)stream.getTracks().forEach(t=>t.stop());if(pc)try{pc.close()}catch(e){}pc=null;stream=null;callOrderId=null;state='idle';muted=false;remoteCandidateQueue=[];mute.classList.remove('active');mute.textContent='🔇 كتم';modal.classList.remove('show');if(btn)btn.disabled=!currentOrder();if(floatingBtn){floatingBtn.disabled=!currentOrder();floatingBtn.classList.toggle('show',!!currentOrder())}if(bottomBtn)bottomBtn.disabled=!currentOrder();}
+-function setupPeer(){pc=new RTCPeerConnection(rtcConfig);pc.onicecandidate=e=>{if(e.candidate&&callOrderId)socketRef.emit('voiceWebRTCIce',{orderId:String(callOrderId),candidate:e.candidate})};pc.ontrack=e=>{audio.srcObject=e.streams[0];audio.play().catch(()=>{})};pc.onconnectionstatechange=()=>{if(!pc)return;const s=pc.connectionState;if(s==='connected'){state='connected';setStatus('🟢 متصل صوتياً');controls('active')}else if(s==='connecting')setStatus('🔄 جارٍ الاتصال...');else if(['failed','disconnected'].includes(s)){setStatus('⚠️ انقطع الاتصال');setTimeout(()=>cleanup(false),1000)}}}
+-async function microphone(){if(!navigator.mediaDevices?.getUserMedia)throw new Error('getUserMedia unavailable');stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});stream.getTracks().forEach(t=>pc.addTrack(t,stream))}
++
++let pc=null;
++let stream=null;
++let callOrderId=null;
++let state='idle';
++let muted=false;
++let remoteCandidateQueue=[];
++let pendingLocalIce=[];
++
++const rtcConfig={
++  iceServers:[
++    {urls:'stun:stun.l.google.com:19302'},
++    {urls:'stun:stun1.l.google.com:19302'}
++  ]
++};
++
++function log(event,data={}){
++  console.log('[VOICE CUSTOMER '+event+']',data);
++}
++function currentOrder(){
++  try{
++    return typeof orderId!=='undefined'&&orderId
++      ?String(orderId)
++      :String(localStorage.getItem('savedOrderId')||'');
++  }catch(e){
++    return String(localStorage.getItem('savedOrderId')||'');
++  }
++}
++function setStatus(t){statusEl.textContent=t;log('STATUS',{status:t});}
++function openUI(t,s){nameEl.textContent=t;setStatus(s);modal.classList.add('show');}
++function controls(mode){
++  const incoming=mode==='incoming';
++  const active=mode==='active';
++  accept.style.display=incoming?'inline-block':'none';
++  reject.style.display=(incoming||active)?'inline-block':'none';
++  mute.style.display=active?'inline-block':'none';
++  end.style.display=active?'inline-block':'none';
++}
++function closeUI(){modal.classList.remove('show');}
++
++function cleanup(sendEnd){
++  if(sendEnd&&callOrderId){
++    log('END SEND',{orderId:String(callOrderId)});
++    socketRef.emit('voiceCallEnded',{orderId:String(callOrderId)});
++  }
++  if(stream)stream.getTracks().forEach(t=>t.stop());
++  if(pc){try{pc.close()}catch(e){}}
++  pc=null;stream=null;callOrderId=null;state='idle';muted=false;
++  remoteCandidateQueue=[];pendingLocalIce=[];
++  mute.classList.remove('active');
++  mute.textContent='🔇 كتم';
++  closeUI();
++  if(btn)btn.disabled=!currentOrder();
++  if(bottomBtn)bottomBtn.disabled=!currentOrder();
++  if(floatingBtn){floatingBtn.disabled=!currentOrder();floatingBtn.classList.toggle('show',!!currentOrder());}
++}
++
++function setupPeer(){
++  if(pc)return pc;
++  pc=new RTCPeerConnection(rtcConfig);
++  log('PEER CREATED',{orderId:callOrderId});
++
++  pc.onicecandidate=e=>{
++    if(!e.candidate||!callOrderId)return;
++    const payload={orderId:String(callOrderId),candidate:e.candidate};
++    if(!pc.remoteDescription){
++      pendingLocalIce.push(payload);
++      log('ICE QUEUED',{orderId:String(callOrderId)});
++      return;
++    }
++    log('ICE SEND',{orderId:String(callOrderId)});
++    socketRef.emit('voiceWebRTCIce',payload);
++  };
++
++  pc.ontrack=e=>{
++    log('REMOTE TRACK',{orderId:String(callOrderId)});
++    audio.srcObject=e.streams[0];
++    audio.play().catch(err=>log('AUDIO PLAY BLOCKED',{message:err.message}));
++  };
++
++  pc.onconnectionstatechange=()=>{
++    if(!pc)return;
++    const s=pc.connectionState;
++    log('CONNECTION STATE',{state:s});
++    if(s==='connected'){
++      state='connected';
++      setStatus('🟢 متصل صوتياً');
++      controls('active');
++    }else if(s==='connecting'){
++      setStatus('🔄 جارٍ الاتصال...');
++    }else if(['failed','disconnected'].includes(s)){
++      setStatus('⚠️ انقطع الاتصال');
++      setTimeout(()=>cleanup(false),1000);
++    }
++  };
++  return pc;
++}
++
++async function flushLocalIce(){
++  if(!callOrderId||!pc?.remoteDescription)return;
++  const queue=pendingLocalIce.splice(0);
++  for(const payload of queue){
++    log('ICE SEND QUEUED',{orderId:String(callOrderId)});
++    socketRef.emit('voiceWebRTCIce',payload);
++  }
++}
++
++async function addQueuedRemoteIce(){
++  if(!pc?.remoteDescription)return;
++  const queue=remoteCandidateQueue.splice(0);
++  for(const c of queue){
++    try{await pc.addIceCandidate(c);log('ICE QUEUED ADDED');}
++    catch(e){console.warn('[VOICE CUSTOMER] queued ICE failed',e);}
++  }
++}
++
++async function microphone(){
++  if(!navigator.mediaDevices?.getUserMedia)throw new Error('getUserMedia unavailable');
++  if(stream)return;
++  stream=await navigator.mediaDevices.getUserMedia({
++    audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
++    video:false
++  });
++  log('MICROPHONE READY');
++  const peer=setupPeer();
++  stream.getTracks().forEach(t=>peer.addTrack(t,stream));
++}
++
+ async function start(){
+   const id=currentOrder();
+-  if(!id){alert('أرسل طلب خدمة أولاً.');return}
++  if(!id){alert('أرسل طلب خدمة أولاً.');return;}
+   if(state!=='idle')return;
+ 
+-  // تأكد من وجود العميل داخل غرفة الطلب قبل بدء signaling.
+-  socketRef.emit('joinOrderRoom',{orderId:id});
+   callOrderId=id;
+   state='calling';
+-  openUI('📞 الاتصال بالأدمن','📞 في انتظار قبول الأدمن...');
++  openUI('📞 الاتصال بالأدمن','📞 جارٍ طلب المكالمة...');
+   controls('active');
+ 
+   try{
+     setupPeer();
+     await microphone();
++    log('REQUEST SEND',{orderId:id,socketId:socketRef.id});
+     socketRef.emit('voiceCallRequest',{
+       orderId:id,
+       caller:'client',
+       callerName:'العميل',
+       callerPhone:(document.getElementById('phone')?.value||'')
+     });
+-    console.log('[VOICE CUSTOMER] call request sent:',id);
++    setStatus('📞 في انتظار قبول الأدمن...');
+   }catch(e){
+-    console.error('[VOICE CUSTOMER] start failed:',e);
++    console.error('[VOICE CUSTOMER] start failed',e);
+     alert('تعذر الوصول إلى الميكروفون. اسمح بالميكروفون ثم حاول مرة أخرى.');
+     cleanup(false);
+   }
+ }
+-async function acceptIncoming(){try{state='answering';openUI('مكالمة واردة من الأدمن','🔄 جارٍ تشغيل الميكروفون...');controls('active');setupPeer();await microphone();socketRef.emit('voiceCallAccepted',{orderId:String(callOrderId)});setStatus('🔄 جارٍ إنشاء الاتصال...')}catch(e){console.error(e);socketRef.emit('voiceCallRejected',{orderId:String(callOrderId),reason:'microphone'});cleanup(false)}}
+-socketRef.on('voiceCallIncoming',data=>{const id=currentOrder();if(!data||String(data.orderId)!==id||data.caller!=='admin'||state!=='idle')return;callOrderId=id;state='incoming';openUI('📞 مكالمة واردة من الأدمن','الأدمن يطلب التحدث معك صوتياً');controls('incoming');try{if(typeof playSound==='function')playSound('receiveSound')}catch(e){}});
+-socketRef.on('voiceCallAccepted',async data=>{if(!callOrderId||String(data.orderId)!==String(callOrderId))return;try{if(!pc)setupPeer();const offer=await pc.createOffer();await pc.setLocalDescription(offer);socketRef.emit('voiceWebRTCOffer',{orderId:String(callOrderId),offer:pc.localDescription});setStatus('🔄 جارٍ إنشاء الاتصال...')}catch(e){console.error(e);cleanup(true)}});
+-socketRef.on('voiceWebRTCOffer',async data=>{if(!callOrderId||String(data.orderId)!==String(callOrderId))return;try{if(!pc)setupPeer();if(!stream)await microphone();await pc.setRemoteDescription(new RTCSessionDescription(data.offer));for(const c of remoteCandidateQueue){await pc.addIceCandidate(c).catch(()=>{})}remoteCandidateQueue=[];const answer=await pc.createAnswer();await pc.setLocalDescription(answer);socketRef.emit('voiceWebRTCAnswer',{orderId:String(callOrderId),answer:pc.localDescription})}catch(e){console.error(e)}});
+-socketRef.on('voiceWebRTCAnswer',async data=>{if(!pc||!callOrderId||String(data.orderId)!==String(callOrderId))return;try{await pc.setRemoteDescription(new RTCSessionDescription(data.answer));for(const c of remoteCandidateQueue){await pc.addIceCandidate(c).catch(()=>{})}remoteCandidateQueue=[]}catch(e){console.error(e)}});
+-socketRef.on('voiceWebRTCIce',async data=>{if(!callOrderId||String(data.orderId)!==String(callOrderId))return;try{const c=new RTCIceCandidate(data.candidate);if(pc?.remoteDescription?.type)await pc.addIceCandidate(c);else remoteCandidateQueue.push(c)}catch(e){console.warn(e)}});
+-socketRef.on('voiceCallRejected',data=>{if(!callOrderId||String(data.orderId)!==String(callOrderId))return;setStatus('❌ تم رفض المكالمة');setTimeout(()=>cleanup(false),800)});
+-socketRef.on('voiceCallEnded',data=>{if(!callOrderId||String(data.orderId)!==String(callOrderId))return;setStatus('📞 انتهت المكالمة');setTimeout(()=>cleanup(false),500)});
+-accept.onclick=acceptIncoming;reject.onclick=()=>{if(callOrderId)socketRef.emit('voiceCallRejected',{orderId:String(callOrderId)});cleanup(false)};end.onclick=()=>cleanup(true);mute.onclick=()=>{if(!stream)return;muted=!muted;stream.getAudioTracks().forEach(t=>t.enabled=!muted);mute.classList.toggle('active',muted);mute.textContent=muted?'🔊 إلغاء الكتم':'🔇 كتم'};
+-window.voiceCallCustomer={start,cleanup};window.addEventListener('beforeunload',()=>{if(callOrderId)socketRef.emit('voiceCallEnded',{orderId:String(callOrderId)})});setInterval(()=>{const has=!!currentOrder();if(btn){btn.disabled=!has||state!=='idle'}if(bottomBtn)bottomBtn.disabled=!has||state!=='idle';if(floatingBtn){floatingBtn.disabled=!has||state!=='idle';floatingBtn.classList.toggle('show',has)}},500);
++
++async function acceptIncoming(){
++  try{
++    state='answering';
++    openUI('مكالمة واردة من الأدمن','🔄 جارٍ تشغيل الميكروفون...');
++    controls('active');
++    setupPeer();
++    await microphone();
++    log('ACCEPT SEND',{orderId:String(callOrderId)});
++    socketRef.emit('voiceCallAccepted',{orderId:String(callOrderId)});
++    setStatus('🔄 جارٍ إنشاء الاتصال...');
++  }catch(e){
++    console.error('[VOICE CUSTOMER] accept failed',e);
++    socketRef.emit('voiceCallRejected',{orderId:String(callOrderId),reason:'microphone'});
++    cleanup(false);
++  }
++}
++
++socketRef.on('voiceCallIncoming',data=>{
++  const id=currentOrder();
++  log('INCOMING',{data,currentOrder:id,state});
++  if(!data||String(data.orderId)!==id||data.caller!=='admin'||state!=='idle')return;
++  callOrderId=id;
++  state='incoming';
++  openUI('📞 مكالمة واردة من الأدمن','الأدمن يطلب التحدث معك صوتياً');
++  controls('incoming');
++  try{if(typeof playSound==='function')playSound('receiveSound')}catch(e){}
++});
++
++socketRef.on('voiceCallAccepted',async data=>{
++  log('ACCEPTED',{data});
++  if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
++  try{
++    const peer=setupPeer();
++    const offer=await peer.createOffer();
++    await peer.setLocalDescription(offer);
++    log('OFFER SEND',{orderId:String(callOrderId)});
++    socketRef.emit('voiceWebRTCOffer',{orderId:String(callOrderId),offer:peer.localDescription});
++    setStatus('🔄 جارٍ إنشاء الاتصال...');
++  }catch(e){
++    console.error('[VOICE CUSTOMER] offer failed',e);
++    cleanup(true);
++  }
++});
++
++socketRef.on('voiceWebRTCOffer',async data=>{
++  log('OFFER RECEIVED',{orderId:data?.orderId});
++  if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
++  try{
++    const peer=setupPeer();
++    if(!stream)await microphone();
++    await peer.setRemoteDescription(new RTCSessionDescription(data.offer));
++    await addQueuedRemoteIce();
++    await flushLocalIce();
++    const answer=await peer.createAnswer();
++    await peer.setLocalDescription(answer);
++    log('ANSWER SEND',{orderId:String(callOrderId)});
++    socketRef.emit('voiceWebRTCAnswer',{orderId:String(callOrderId),answer:peer.localDescription});
++  }catch(e){console.error('[VOICE CUSTOMER] offer handling failed',e);}
++});
++
++socketRef.on('voiceWebRTCAnswer',async data=>{
++  log('ANSWER RECEIVED',{orderId:data?.orderId});
++  if(!pc||!callOrderId||String(data.orderId)!==String(callOrderId))return;
++  try{
++    await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
++    await addQueuedRemoteIce();
++    await flushLocalIce();
++  }catch(e){console.error('[VOICE CUSTOMER] answer failed',e);}
++});
++
++socketRef.on('voiceWebRTCIce',async data=>{
++  if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
++  try{
++    const c=new RTCIceCandidate(data.candidate);
++    if(pc?.remoteDescription?.type){
++      await pc.addIceCandidate(c);
++      log('ICE RECEIVED');
++    }else{
++      remoteCandidateQueue.push(c);
++      log('ICE RECEIVED QUEUED');
++    }
++  }catch(e){console.warn('[VOICE CUSTOMER] ICE failed',e);}
++});
++
++socketRef.on('voiceCallRejected',data=>{
++  log('REJECTED',{data});
++  if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
++  setStatus('❌ تم رفض المكالمة');
++  setTimeout(()=>cleanup(false),800);
++});
++
++socketRef.on('voiceCallEnded',data=>{
++  log('ENDED',{data});
++  if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
++  setStatus('📞 انتهت المكالمة');
++  setTimeout(()=>cleanup(false),500);
++});
++
++accept.onclick=acceptIncoming;
++reject.onclick=()=>{
++  if(callOrderId)socketRef.emit('voiceCallRejected',{orderId:String(callOrderId)});
++  cleanup(false);
++};
++end.onclick=()=>cleanup(true);
++mute.onclick=()=>{
++  if(!stream)return;
++  muted=!muted;
++  stream.getAudioTracks().forEach(t=>t.enabled=!muted);
++  mute.classList.toggle('active',muted);
++  mute.textContent=muted?'🔊 إلغاء الكتم':'🔇 كتم';
++};
++
++window.voiceCallCustomer={start,cleanup};
++window.addEventListener('beforeunload',()=>{
++  if(callOrderId)socketRef.emit('voiceCallEnded',{orderId:String(callOrderId)});
++});
++
++setInterval(()=>{
++  const has=!!currentOrder();
++  if(btn)btn.disabled=!has||state!=='idle';
++  if(bottomBtn)bottomBtn.disabled=!has||state!=='idle';
++  if(floatingBtn){floatingBtn.disabled=!has||state!=='idle';floatingBtn.classList.toggle('show',has);}
++},500);
+ })();
+ </script>
+ </body>
+--- original/admin.html
++++ modified/admin.html
+@@ -2535,6 +2535,28 @@
+ <script>
+ 
+ const socket = io();
++const joinedOrderRooms = new Set();
++function joinOrderRoom(id){
++    const room = String(id || '');
++    if(!room) return;
++    if(joinedOrderRooms.has(room)){
++        console.log('[ROOM ADMIN] already joined:', room);
++        return;
++    }
++    joinedOrderRooms.add(room);
++    console.log('[ROOM ADMIN] joining:', room, 'socket:', socket.id);
++    socket.emit('joinOrderRoom',{orderId:room});
++}
++
++socket.on('connect',()=>{
++    console.log('[SOCKET ADMIN] connected:',socket.id);
++    if(currentOrderId) joinOrderRoom(currentOrderId);
++});
++
++socket.on('disconnect',()=>{
++    console.log('[SOCKET ADMIN] disconnected:',socket.id);
++    joinedOrderRooms.clear();
++});
+ 
+ let orders = [];
+ 
+@@ -2849,11 +2871,7 @@
+ 
+     renderMessages(order);
+ 
+-    socket.emit(
+-    'joinOrderRoom',
+-    {
+-        orderId:id
+-    });
++    joinOrderRoom(id);
+ 
+ }
+ 
+@@ -5722,71 +5740,217 @@
+ <script>
+ (function(){
+ 'use strict';
+-const socketRef = window.socket || (typeof socket !== 'undefined' ? socket : null);
+-if(!socketRef){console.error('VoiceCall Admin: Socket.IO not found');return;}
+-const modal=document.getElementById('adminVoiceCallModal'), nameEl=document.getElementById('adminVoiceCallName'), statusEl=document.getElementById('adminVoiceCallStatus');
+-const accept=document.getElementById('adminVoiceAccept'), reject=document.getElementById('adminVoiceReject'), mute=document.getElementById('adminVoiceMute'), end=document.getElementById('adminVoiceEnd'), btn=document.getElementById('adminVoiceCallBtn'), audio=document.getElementById('adminVoiceRemoteAudio');
+-let pc=null,stream=null,callOrderId=null,state='idle',muted=false,remoteCandidateQueue=[];
+-const rtcConfig={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+-function setStatus(t){statusEl.textContent=t;}
++const socketRef=window.socket||(typeof socket!=='undefined'?socket:null);
++if(!socketRef){console.error('[VOICE ADMIN] Socket.IO not found');return;}
++
++const modal=document.getElementById('adminVoiceCallModal');
++const nameEl=document.getElementById('adminVoiceCallName');
++const statusEl=document.getElementById('adminVoiceCallStatus');
++const accept=document.getElementById('adminVoiceAccept');
++const reject=document.getElementById('adminVoiceReject');
++const mute=document.getElementById('adminVoiceMute');
++const end=document.getElementById('adminVoiceEnd');
++const btn=document.getElementById('adminVoiceCallBtn');
++const audio=document.getElementById('adminVoiceRemoteAudio');
++
++let pc=null;
++let stream=null;
++let callOrderId=null;
++let state='idle';
++let muted=false;
++let remoteCandidateQueue=[];
++let pendingLocalIce=[];
++
++const rtcConfig={
++  iceServers:[
++    {urls:'stun:stun.l.google.com:19302'},
++    {urls:'stun:stun1.l.google.com:19302'}
++  ]
++};
++
++function log(event,data={}){console.log('[VOICE ADMIN '+event+']',data);}
++function setStatus(t){statusEl.textContent=t;log('STATUS',{status:t});}
+ function openUI(title,status){nameEl.textContent=title;setStatus(status);modal.classList.add('show');}
+ function controls(mode){
+-  const incoming=mode==='incoming'; const active=mode==='active';
+-  accept.style.display=incoming?'inline-block':'none'; reject.style.display=(incoming||active)?'inline-block':'none';
+-  mute.style.display=active?'inline-block':'none'; end.style.display=active?'inline-block':'none';
++  const incoming=mode==='incoming';
++  const active=mode==='active';
++  accept.style.display=incoming?'inline-block':'none';
++  reject.style.display=(incoming||active)?'inline-block':'none';
++  mute.style.display=active?'inline-block':'none';
++  end.style.display=active?'inline-block':'none';
+ }
+ function closeUI(){modal.classList.remove('show');}
++function currentOrder(){
++  try{return typeof currentOrderId!=='undefined'&&currentOrderId?String(currentOrderId):'';}
++  catch(e){return '';}
++}
+ function cleanup(sendEnd){
+-  if(sendEnd && callOrderId) socketRef.emit('voiceCallEnded',{orderId:String(callOrderId)});
+-  if(stream) stream.getTracks().forEach(t=>t.stop());
++  if(sendEnd&&callOrderId){
++    log('END SEND',{orderId:String(callOrderId)});
++    socketRef.emit('voiceCallEnded',{orderId:String(callOrderId)});
++  }
++  if(stream)stream.getTracks().forEach(t=>t.stop());
+   if(pc){try{pc.close()}catch(e){}}
+-  pc=null;stream=null;callOrderId=null;state='idle';muted=false;remoteCandidateQueue=[];
++  pc=null;stream=null;callOrderId=null;state='idle';muted=false;
++  remoteCandidateQueue=[];pendingLocalIce=[];
+   mute.classList.remove('active');mute.textContent='🔇 كتم';closeUI();
+   if(btn){btn.disabled=!currentOrder();btn.classList.remove('calling');}
+ }
+-function currentOrder(){try{return typeof currentOrderId!=='undefined'&&currentOrderId?String(currentOrderId):''}catch(e){return ''}}
+ function setupPeer(){
++  if(pc)return pc;
+   pc=new RTCPeerConnection(rtcConfig);
+-  pc.onicecandidate=e=>{if(e.candidate&&callOrderId)socketRef.emit('voiceWebRTCIce',{orderId:String(callOrderId),candidate:e.candidate})};
+-  pc.ontrack=e=>{audio.srcObject=e.streams[0];audio.play().catch(()=>{})};
+-  pc.onconnectionstatechange=()=>{if(!pc)return;const s=pc.connectionState;if(s==='connected'){state='connected';setStatus('🟢 متصل صوتياً');controls('active')}else if(s==='connecting'){setStatus('🔄 جارٍ الاتصال...')}else if(['failed','disconnected'].includes(s)){setStatus('⚠️ انقطع الاتصال');setTimeout(()=>cleanup(false),1000)}};
++  log('PEER CREATED',{orderId:callOrderId});
++  pc.onicecandidate=e=>{
++    if(!e.candidate||!callOrderId)return;
++    const payload={orderId:String(callOrderId),candidate:e.candidate};
++    if(!pc.remoteDescription){pendingLocalIce.push(payload);log('ICE QUEUED',{orderId:String(callOrderId)});return;}
++    log('ICE SEND',{orderId:String(callOrderId)});
++    socketRef.emit('voiceWebRTCIce',payload);
++  };
++  pc.ontrack=e=>{
++    log('REMOTE TRACK',{orderId:String(callOrderId)});
++    audio.srcObject=e.streams[0];
++    audio.play().catch(err=>log('AUDIO PLAY BLOCKED',{message:err.message}));
++  };
++  pc.onconnectionstatechange=()=>{
++    if(!pc)return;
++    const s=pc.connectionState;
++    log('CONNECTION STATE',{state:s});
++    if(s==='connected'){state='connected';setStatus('🟢 متصل صوتياً');controls('active');}
++    else if(s==='connecting')setStatus('🔄 جارٍ الاتصال...');
++    else if(['failed','disconnected'].includes(s)){setStatus('⚠️ انقطع الاتصال');setTimeout(()=>cleanup(false),1000);}
++  };
++  return pc;
++}
++async function flushLocalIce(){
++  if(!callOrderId||!pc?.remoteDescription)return;
++  const queue=pendingLocalIce.splice(0);
++  for(const payload of queue){log('ICE SEND QUEUED',{orderId:String(callOrderId)});socketRef.emit('voiceWebRTCIce',payload);}
++}
++async function addQueuedRemoteIce(){
++  if(!pc?.remoteDescription)return;
++  const queue=remoteCandidateQueue.splice(0);
++  for(const c of queue){try{await pc.addIceCandidate(c);log('ICE QUEUED ADDED');}catch(e){console.warn('[VOICE ADMIN] queued ICE failed',e);}}
+ }
+ async function microphone(){
+-  if(!navigator.mediaDevices?.getUserMedia) throw new Error('getUserMedia unavailable');
++  if(!navigator.mediaDevices?.getUserMedia)throw new Error('getUserMedia unavailable');
++  if(stream)return;
+   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+-  stream.getTracks().forEach(t=>pc.addTrack(t,stream));
++  log('MICROPHONE READY');
++  const peer=setupPeer();
++  stream.getTracks().forEach(t=>peer.addTrack(t,stream));
+ }
+ async function start(){
+-  const id=currentOrder();if(!id){alert('اختر طلب العميل أولاً.');return}if(state!=='idle')return;
++  const id=currentOrder();
++  if(!id){alert('اختر طلب العميل أولاً.');return;}
++  if(state!=='idle')return;
+   callOrderId=id;state='calling';openUI('اتصال بالعميل','📞 جارٍ طلب المكالمة...');controls('active');setStatus('📞 في انتظار قبول العميل...');
+-  try{setupPeer();await microphone();socketRef.emit('voiceCallRequest',{orderId:id,caller:'admin',callerName:'الأدمن'});btn.classList.add('calling')}
+-  catch(e){console.error(e);alert('تعذر الوصول إلى الميكروفون. اسمح بالميكروفون ثم حاول مرة أخرى.');cleanup(false)}
++  try{
++    if(typeof joinOrderRoom==='function')joinOrderRoom(id);
++    setupPeer();await microphone();
++    log('REQUEST SEND',{orderId:id,socketId:socketRef.id});
++    socketRef.emit('voiceCallRequest',{orderId:id,caller:'admin',callerName:'الأدمن'});
++    btn.classList.add('calling');
++  }catch(e){console.error('[VOICE ADMIN] start failed',e);alert('تعذر الوصول إلى الميكروفون. اسمح بالميكروفون ثم حاول مرة أخرى.');cleanup(false);}
+ }
+ async function acceptIncoming(){
+-  try{state='answering';controls('active');openUI('مكالمة واردة من العميل','🔄 جارٍ تشغيل الميكروفون...');setupPeer();await microphone();socketRef.emit('voiceCallAccepted',{orderId:String(callOrderId)});setStatus('🔄 جارٍ إنشاء الاتصال...')}
+-  catch(e){console.error(e);socketRef.emit('voiceCallRejected',{orderId:String(callOrderId),reason:'microphone'});cleanup(false)}
++  try{
++    state='answering';controls('active');openUI('مكالمة واردة من العميل','🔄 جارٍ تشغيل الميكروفون...');
++    if(callOrderId&&typeof joinOrderRoom==='function')joinOrderRoom(callOrderId);
++    setupPeer();await microphone();
++    log('ACCEPT SEND',{orderId:String(callOrderId)});
++    socketRef.emit('voiceCallAccepted',{orderId:String(callOrderId)});
++    setStatus('🔄 جارٍ إنشاء الاتصال...');
++  }catch(e){
++    console.error('[VOICE ADMIN] accept failed',e);
++    socketRef.emit('voiceCallRejected',{orderId:String(callOrderId),reason:'microphone'});cleanup(false);
++  }
+ }
+ socketRef.on('voiceCallIncoming',data=>{
+-  const id=currentOrder();if(!data||String(data.orderId)!==id||data.caller!=='client'||state!=='idle')return;
+-  callOrderId=id;state='incoming';openUI('📞 مكالمة واردة من العميل',data.callerPhone?('الرقم: '+data.callerPhone):'العميل يطلب التحدث معك صوتياً');controls('incoming');
++  const id=String(data?.orderId||'');
++  log('INCOMING',{data,currentOrder:currentOrder(),state});
++  if(!data||!id||data.caller!=='client'||state!=='idle')return;
++
++  // أهم إصلاح: لا نشترط أن يكون الأدمن قد فتح الطلب مسبقاً.
++  // نحدد الطلب تلقائياً ثم ننضم للغرفة قبل قبول المكالمة.
++  if(typeof orders!=='undefined'&&Array.isArray(orders)){
++    const exists=orders.some(o=>String(o.id)===id);
++    if(exists){
++      try{if(typeof openOrder==='function')openOrder(id);else currentOrderId=id;}
++      catch(e){currentOrderId=id;}
++    }else{
++      currentOrderId=id;
++    }
++  }else{
++    currentOrderId=id;
++  }
++
++  callOrderId=id;
++  if(typeof joinOrderRoom==='function')joinOrderRoom(id);
++  state='incoming';
++  openUI('📞 مكالمة واردة من العميل',data.callerPhone?('الرقم: '+data.callerPhone):'العميل يطلب التحدث معك صوتياً');
++  controls('incoming');
+   try{if(typeof playNotify==='function')playNotify()}catch(e){}
+ });
++
+ socketRef.on('voiceCallAccepted',async data=>{
++  log('ACCEPTED',{data});
+   if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
+-  try{if(!pc)setupPeer();const offer=await pc.createOffer();await pc.setLocalDescription(offer);socketRef.emit('voiceWebRTCOffer',{orderId:String(callOrderId),offer:pc.localDescription});setStatus('🔄 جارٍ إنشاء الاتصال...')}catch(e){console.error(e);cleanup(true)}
++  try{
++    const peer=setupPeer();
++    const offer=await peer.createOffer();
++    await peer.setLocalDescription(offer);
++    log('OFFER SEND',{orderId:String(callOrderId)});
++    socketRef.emit('voiceWebRTCOffer',{orderId:String(callOrderId),offer:peer.localDescription});
++    setStatus('🔄 جارٍ إنشاء الاتصال...');
++  }catch(e){console.error('[VOICE ADMIN] offer failed',e);cleanup(true);}
+ });
++
+ socketRef.on('voiceWebRTCOffer',async data=>{
++  log('OFFER RECEIVED',{orderId:data?.orderId});
+   if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
+-  try{if(!pc)setupPeer();if(!stream)await microphone();await pc.setRemoteDescription(new RTCSessionDescription(data.offer));for(const c of remoteCandidateQueue){await pc.addIceCandidate(c).catch(()=>{})}remoteCandidateQueue=[];const answer=await pc.createAnswer();await pc.setLocalDescription(answer);socketRef.emit('voiceWebRTCAnswer',{orderId:String(callOrderId),answer:pc.localDescription})}catch(e){console.error(e)}
++  try{
++    const peer=setupPeer();
++    if(!stream)await microphone();
++    await peer.setRemoteDescription(new RTCSessionDescription(data.offer));
++    await addQueuedRemoteIce();
++    await flushLocalIce();
++    const answer=await peer.createAnswer();
++    await peer.setLocalDescription(answer);
++    log('ANSWER SEND',{orderId:String(callOrderId)});
++    socketRef.emit('voiceWebRTCAnswer',{orderId:String(callOrderId),answer:peer.localDescription});
++  }catch(e){console.error('[VOICE ADMIN] offer handling failed',e);}
+ });
+-socketRef.on('voiceWebRTCAnswer',async data=>{if(!pc||!callOrderId||String(data.orderId)!==String(callOrderId))return;try{await pc.setRemoteDescription(new RTCSessionDescription(data.answer));for(const c of remoteCandidateQueue){await pc.addIceCandidate(c).catch(()=>{})}remoteCandidateQueue=[]}catch(e){console.error(e)}});
+-socketRef.on('voiceWebRTCIce',async data=>{if(!callOrderId||String(data.orderId)!==String(callOrderId))return;try{const c=new RTCIceCandidate(data.candidate);if(pc?.remoteDescription?.type)await pc.addIceCandidate(c);else remoteCandidateQueue.push(c)}catch(e){console.warn(e)}});
+-socketRef.on('voiceCallRejected',data=>{if(!callOrderId||String(data.orderId)!==String(callOrderId))return;setStatus('❌ تم رفض المكالمة');setTimeout(()=>cleanup(false),800)});
+-socketRef.on('voiceCallEnded',data=>{if(!callOrderId||String(data.orderId)!==String(callOrderId))return;setStatus('📞 انتهت المكالمة');setTimeout(()=>cleanup(false),500)});
+-accept.onclick=acceptIncoming;reject.onclick=()=>{if(callOrderId)socketRef.emit('voiceCallRejected',{orderId:String(callOrderId)});cleanup(false)};end.onclick=()=>cleanup(true);mute.onclick=()=>{if(!stream)return;muted=!muted;stream.getAudioTracks().forEach(t=>t.enabled=!muted);mute.classList.toggle('active',muted);mute.textContent=muted?'🔊 إلغاء الكتم':'🔇 كتم'};
++
++socketRef.on('voiceWebRTCAnswer',async data=>{
++  log('ANSWER RECEIVED',{orderId:data?.orderId});
++  if(!pc||!callOrderId||String(data.orderId)!==String(callOrderId))return;
++  try{
++    await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
++    await addQueuedRemoteIce();
++    await flushLocalIce();
++  }catch(e){console.error('[VOICE ADMIN] answer failed',e);}
++});
++
++socketRef.on('voiceWebRTCIce',async data=>{
++  if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
++  try{
++    const c=new RTCIceCandidate(data.candidate);
++    if(pc?.remoteDescription?.type){await pc.addIceCandidate(c);log('ICE RECEIVED');}
++    else{remoteCandidateQueue.push(c);log('ICE RECEIVED QUEUED');}
++  }catch(e){console.warn('[VOICE ADMIN] ICE failed',e);}
++});
++
++socketRef.on('voiceCallRejected',data=>{log('REJECTED',{data});if(!callOrderId||String(data.orderId)!==String(callOrderId))return;setStatus('❌ تم رفض المكالمة');setTimeout(()=>cleanup(false),800);});
++socketRef.on('voiceCallEnded',data=>{log('ENDED',{data});if(!callOrderId||String(data.orderId)!==String(callOrderId))return;setStatus('📞 انتهت المكالمة');setTimeout(()=>cleanup(false),500);});
++
++accept.onclick=acceptIncoming;
++reject.onclick=()=>{if(callOrderId)socketRef.emit('voiceCallRejected',{orderId:String(callOrderId)});cleanup(false);};
++end.onclick=()=>cleanup(true);
++mute.onclick=()=>{if(!stream)return;muted=!muted;stream.getAudioTracks().forEach(t=>t.enabled=!muted);mute.classList.toggle('active',muted);mute.textContent=muted?'🔊 إلغاء الكتم':'🔇 كتم';};
+ window.voiceCallAdmin={start,cleanup};
+-window.addEventListener('beforeunload',()=>{if(callOrderId)socketRef.emit('voiceCallEnded',{orderId:String(callOrderId)})});
+-setInterval(()=>{if(btn)btn.disabled=!currentOrder()||state!=='idle'},500);
++window.addEventListener('beforeunload',()=>{if(callOrderId)socketRef.emit('voiceCallEnded',{orderId:String(callOrderId)});});
++setInterval(()=>{if(btn)btn.disabled=!currentOrder()||state!=='idle';},500);
+ })();
+ </script>
+ </body>

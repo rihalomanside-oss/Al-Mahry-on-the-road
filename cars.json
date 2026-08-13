@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "driver": "Ahmed",
+    "phone": "90000001",
+    "carName": "Tow Truck 01",
+    "lat": 23.588,
+    "lng": 58.3829,
+    "status": "Available"
+  },
+  {
+    "id": 2,
+    "driver": "Ali",
+    "phone": "90000002",
+    "carName": "Tow Truck 02",
+    "lat": 23.5925,
+    "lng": 58.389,
+    "status": "Busy"
+  },
+  {
+    "id": 3,
+    "driver": "Mohamed",
+    "phone": "90000003",
+    "carName": "Tow Truck 03",
+    "lat": 23.595,
+    "lng": 58.374,
+    "status": "Available"
+  },
+  {
+    "id": 4,
+    "driver": "Hassan",
+    "phone": "90000004",
+    "carName": "Tow Truck 04",
+    "lat": 23.5845,
+    "lng": 58.391,
+    "status": "Offline"
+  },
+  {
+    "id": 5,
+    "driver": "Yousef",
+    "phone": "90000005",
+    "carName": "Tow Truck 05",
+    "lat": 23.581,
+    "lng": 58.3985,
+    "status": "Available"
+  }
+]
