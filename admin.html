@@ -2269,7 +2269,7 @@ button:hover{
 
 <style id="otrVoiceCallCSS">
 /* ===== ON THE ROAD LIVE VOICE CALL ===== */
-.voice-call-modal{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;z-index:999999;padding:18px}
+.voice-call-modal{position:fixed;inset:0;background:rgba(0,0,0,.18);backdrop-filter:none;display:none;align-items:center;justify-content:center;z-index:999999;padding:18px;pointer-events:none}.voice-call-modal .voice-call-card{pointer-events:auto;}
 .voice-call-modal.show{display:flex}
 .voice-call-card{width:min(430px,96vw);background:linear-gradient(145deg,#111827,#05070b);border:1px solid #d4af37;border-radius:24px;padding:24px;color:#fff;text-align:center;box-shadow:0 25px 80px rgba(0,0,0,.65),0 0 35px rgba(212,175,55,.18);direction:rtl}
 .voice-call-avatar{width:72px;height:72px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;background:linear-gradient(135deg,#8b6914,#d4af37,#fff1a8);color:#111;font-size:34px;box-shadow:0 0 0 8px rgba(212,175,55,.08)}
@@ -2282,11 +2282,201 @@ button:hover{
 .voice-call-mini{display:none;margin-right:8px}
 .voice-call-mini.show{display:inline-block}
 </style>
+
+<style id="adminMobileUpgradeCSS">
+:root{--admin-gold:#d4af37;--admin-bg:#0b1220;--admin-panel:#111827;--admin-card:#162033;--admin-text:#eef2f7;--admin-muted:#94a3b8}
+body{background:var(--admin-bg);}
+.header{position:relative;z-index:20;backdrop-filter:blur(10px)}
+.header>button,.header select,.header .voice-call-btn,.audio-unlock-btn{min-height:42px}
+.audio-unlock-btn{background:linear-gradient(135deg,#1f2937,#374151)!important;color:#fff!important;border:1px solid rgba(212,175,55,.55)!important}
+.audio-unlock-btn.ready{background:linear-gradient(135deg,#14532d,#22c55e)!important;border-color:#22c55e!important}
+#mobileTopbar{display:none}
+#mobileOverlay{display:none}
+.order{touch-action:manipulation}
+.order b{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+@media (max-width:768px){
+ body{height:100dvh;min-height:100dvh;overflow:hidden}
+ .sidebar{position:fixed;inset:0 auto 0 0;width:min(86vw,360px);max-width:360px;z-index:10001;transform:translateX(-105%);transition:transform .25s ease;box-shadow:20px 0 40px rgba(0,0,0,.38);border-left:0;border-right:2px solid var(--admin-gold);padding-top:58px}
+ .sidebar.mobile-open{transform:translateX(0)}
+ #mobileOverlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10000;backdrop-filter:blur(2px)}
+ #mobileOverlay.show{display:block}
+ #mobileTopbar{display:flex;align-items:center;justify-content:space-between;gap:8px;position:fixed;top:0;left:0;right:0;height:54px;background:rgba(17,24,39,.97);border-bottom:1px solid rgba(212,175,55,.45);z-index:10002;padding:7px 10px}
+ #mobileTopbar button{min-width:42px;height:40px;padding:7px 10px;border-radius:12px}
+ #mobileTopbar .mobile-title{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+ .chat-area{width:100%;min-width:0;padding-top:54px}
+ .header{padding:8px;gap:6px;overflow:auto;max-height:148px;align-items:stretch}
+ .header #orderTitle{flex:1 1 100%;font-size:14px;min-width:0;padding:5px}
+ #clientLocation{display:flex;align-items:center;gap:5px;flex:1 1 100%;min-width:0;font-size:12px}
+ #locationText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+ .header>button,.header select,.header .voice-call-btn,.audio-unlock-btn{font-size:12px;padding:7px 9px!important;min-height:38px;flex:0 0 auto}
+ .header .voice-call-btn{flex:1 1 46%}
+ .audio-unlock-btn{flex:1 1 46%}
+ .messages{padding:10px;scroll-behavior:smooth}
+ .msg{max-width:92%;padding:10px 12px;margin:7px 0}
+ #typingBox{padding:6px 10px}
+ #emojiBox{padding:6px;gap:4px;max-height:46px;overflow:auto}
+ #emojiBox span{font-size:20px}
+ .controls{padding:7px;gap:6px;position:relative}
+ .controls input{min-width:0;font-size:14px;padding:10px}
+ .controls button{min-width:42px;padding:9px 11px}
+ #searchBox{top:62px;left:8px;z-index:10003}
+ #searchInput{width:calc(100vw - 64px);max-width:300px}
+ .voice-call-card{width:min(430px,calc(100vw - 22px));padding:20px 15px}
+ .voice-call-actions button{min-width:90px}
+}
+@media (min-width:769px){
+ .header{position:sticky;top:0}
+}
+</style>
+
+<style id="dispatchPhase1CSS">
+.order-command-center{display:none;background:linear-gradient(180deg,#f7f9fc,#eef2f7);color:#182230;border-bottom:1px solid #d9e0ea;padding:10px 12px;gap:10px;flex-direction:column;box-shadow:0 3px 14px rgba(15,23,42,.08);z-index:10}
+.order-command-center.show{display:flex}.occ-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.occ-identity{display:flex;align-items:center;gap:10px;min-width:0}.occ-avatar{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#111827,#273449);color:#f3d675;font-size:21px;font-weight:900;box-shadow:0 4px 12px rgba(15,23,42,.18);flex:0 0 auto}.occ-title{font-weight:900;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.occ-sub{font-size:11px;color:#6b7280;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.occ-status{padding:7px 11px;border-radius:999px;background:#e5e7eb;color:#111827;font-size:11px;font-weight:900;white-space:nowrap}.occ-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.occ-card{background:#fff;border:1px solid #e3e8ef;border-radius:12px;padding:9px 10px;min-width:0;box-shadow:0 2px 8px rgba(15,23,42,.04)}.occ-label{font-size:10px;color:#7b8794;font-weight:800;margin-bottom:4px}.occ-value{font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.occ-route{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}.occ-route .arrow{font-size:18px;color:#c29b2e}.occ-actions{display:flex;gap:7px;overflow:auto;padding-bottom:1px}.occ-actions button{border:0;border-radius:10px;padding:8px 11px;font-size:11px;font-weight:900;white-space:nowrap;cursor:pointer;background:#111827;color:#fff}.occ-actions button.gold{background:linear-gradient(135deg,#b88f24,#d4af37);color:#111}.occ-actions button.green{background:#15803d}.occ-actions button.red{background:#b91c1c}
+@media(max-width:768px){.order-command-center{padding:8px;gap:8px;max-height:220px;overflow:auto}.occ-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.occ-head{align-items:flex-start}.occ-title{font-size:13px}.occ-sub{font-size:10px}.occ-avatar{width:40px;height:40px;border-radius:12px}.occ-route{grid-template-columns:1fr;gap:4px}.occ-route .arrow{display:none}.occ-actions button{min-height:38px}}
+</style>
+
+
+<style id="dispatchDriverCSS">
+.occ-drivers{background:#fff;border:1px solid #e1e7ef;border-radius:14px;padding:10px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.occ-drivers-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.occ-drivers-title{font-size:12px;font-weight:900;color:#182230}.occ-drivers-meta{font-size:10px;color:#7b8794}
+.occ-drivers-list{display:flex;flex-direction:column;gap:7px;max-height:220px;overflow:auto}
+.occ-driver{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;border:1px solid #e6ebf1;border-radius:11px;padding:8px;background:#fafbfd}
+.occ-driver.best{border-color:#d4af37;box-shadow:0 0 0 1px rgba(212,175,55,.12)}
+.occ-driver-avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#111827;color:#f3d675;font-size:16px}
+.occ-driver-main{min-width:0}.occ-driver-name{font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.occ-driver-sub{font-size:10px;color:#6b7280;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.occ-driver-badges{display:flex;align-items:center;gap:5px;margin-top:4px;flex-wrap:wrap}.occ-badge{font-size:9px;font-weight:900;padding:3px 6px;border-radius:999px;background:#eef2f7;color:#475569}.occ-badge.available{background:#dcfce7;color:#166534}.occ-badge.busy{background:#fee2e2;color:#991b1b}.occ-badge.offline{background:#e5e7eb;color:#374151}.occ-badge.distance{background:#fff7d6;color:#8a6a00}.occ-assign{border:0;border-radius:9px;background:linear-gradient(135deg,#b88f24,#d4af37);color:#111;font-weight:900;font-size:10px;padding:8px 10px;cursor:pointer;white-space:nowrap}.occ-assign:disabled{opacity:.55;cursor:not-allowed}.occ-refresh{border:1px solid #d9e0ea;background:#fff;color:#334155;border-radius:8px;padding:5px 8px;font-size:10px;font-weight:800;cursor:pointer}.occ-empty{padding:12px;text-align:center;font-size:11px;color:#6b7280;background:#f8fafc;border-radius:10px}.occ-assigned{font-size:10px;color:#166534;background:#ecfdf5;border:1px solid #bbf7d0;padding:7px 9px;border-radius:9px;margin-bottom:8px;font-weight:800}
+@media(max-width:768px){.occ-drivers{padding:9px}.occ-driver{grid-template-columns:auto minmax(0,1fr);}.occ-assign{grid-column:2;justify-self:stretch}.occ-drivers-list{max-height:190px}}
+</style>
+
+<style>
+
+/* =========================================================
+   CALL CENTER 2.0 - PREMIUM OPERATIONS UI
+========================================================= */
+:root{
+  --cc-bg:#0b1220;
+  --cc-panel:#111827;
+  --cc-panel2:#172033;
+  --cc-border:rgba(255,255,255,.08);
+  --cc-gold:#d4af37;
+  --cc-green:#22c55e;
+  --cc-red:#ef4444;
+  --cc-blue:#38bdf8;
+  --cc-muted:#94a3b8;
+}
+#ccDashboard{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(110px,1fr));
+  gap:9px;
+  padding:10px 14px;
+  background:linear-gradient(180deg,#0b1220,#0f172a);
+  border-bottom:1px solid var(--cc-border);
+}
+.cc-kpi{
+  min-height:66px;
+  padding:10px 12px;
+  border:1px solid var(--cc-border);
+  border-radius:15px;
+  background:linear-gradient(145deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+  box-shadow:0 6px 18px rgba(0,0,0,.12);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.cc-kpi .n{font-size:22px;font-weight:900;color:#fff;line-height:1}
+.cc-kpi .l{font-size:11px;color:var(--cc-muted);margin-top:5px}
+.cc-kpi .i{font-size:25px}
+#ccAgentStatus{
+  border:1px solid rgba(34,197,94,.35);
+  background:rgba(34,197,94,.10);
+  color:#bbf7d0;
+  border-radius:999px;
+  padding:7px 11px;
+  font-size:12px;font-weight:800;
+  cursor:pointer;
+}
+#ccAgentStatus.away{border-color:rgba(250,204,21,.35);background:rgba(250,204,21,.10);color:#fde68a}
+#ccAgentStatus.busy{border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.10);color:#fecaca}
+#ccQueueBar{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:9px 14px;background:#0f172a;border-bottom:1px solid var(--cc-border);
+}
+.cc-chip{
+  border:1px solid var(--cc-border);background:#111827;color:#e5e7eb;
+  border-radius:999px;padding:6px 10px;font-size:11px;font-weight:800;
+}
+.cc-chip.active{border-color:rgba(212,175,55,.65);background:rgba(212,175,55,.12);color:#fde68a}
+#ccSla{margin-inline-start:auto;color:#fca5a5;font-weight:900;font-size:12px}
+#ccCallDock{
+  position:fixed;left:18px;bottom:18px;z-index:999990;
+  width:min(370px,calc(100vw - 36px));
+  background:linear-gradient(160deg,#111827,#0b1220);
+  border:1px solid rgba(212,175,55,.35);
+  border-radius:20px;padding:14px;
+  box-shadow:0 20px 55px rgba(0,0,0,.45);
+  display:none;
+}
+#ccCallDock.show{display:block;animation:ccDockIn .22s ease}
+@keyframes ccDockIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.cc-dock-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cc-dock-person{display:flex;align-items:center;gap:10px;min-width:0}
+.cc-dock-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(212,175,55,.13);font-size:22px}
+.cc-dock-name{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-dock-sub{font-size:11px;color:var(--cc-muted);margin-top:3px}
+.cc-dock-time{font-variant-numeric:tabular-nums;font-weight:900;color:#fde68a}
+.cc-dock-actions{display:flex;gap:7px;margin-top:11px}
+.cc-dock-actions button{flex:1;font-size:12px}
+.cc-danger{background:#b91c1c!important;color:#fff!important}
+.cc-success{background:#15803d!important;color:#fff!important}
+.cc-dark{background:#1f2937!important;color:#fff!important}
+#ccCallHistory{
+  position:fixed;right:18px;bottom:18px;z-index:999988;
+  width:min(390px,calc(100vw - 36px));
+  max-height:58vh;overflow:auto;
+  background:#111827;border:1px solid var(--cc-border);
+  border-radius:18px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.35);
+  display:none;
+}
+#ccCallHistory.show{display:block}
+.cc-history-row{padding:10px;border-bottom:1px solid var(--cc-border)}
+.cc-history-row:last-child{border-bottom:0}
+.cc-history-top{display:flex;justify-content:space-between;gap:8px}
+.cc-history-name{font-weight:800}
+.cc-history-meta{font-size:10px;color:var(--cc-muted);margin-top:4px}
+.cc-history-status{font-size:11px;font-weight:800}
+.cc-history-status.ok{color:#86efac}.cc-history-status.bad{color:#fca5a5}.cc-history-status.wait{color:#fde68a}
+.cc-mini-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.cc-mini-title{font-weight:900;color:#fde68a}
+.cc-close{background:transparent!important;color:#94a3b8!important;padding:3px 7px!important}
+#ccIncomingBadge{
+  display:none;position:fixed;left:18px;top:92px;z-index:999991;
+  background:#b91c1c;color:#fff;padding:8px 12px;border-radius:999px;
+  font-weight:900;box-shadow:0 10px 25px rgba(185,28,28,.35);
+  animation:ccPulse 1.2s infinite;
+}
+@keyframes ccPulse{50%{transform:scale(1.04);filter:brightness(1.1)}}
+@media(max-width:900px){
+  #ccDashboard{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:600px){
+  #ccDashboard{grid-template-columns:repeat(2,1fr)}
+  #ccSla{width:100%;margin-inline-start:0}
+  #ccCallDock,#ccCallHistory{left:10px;right:10px;width:auto}
+  #ccCallHistory{bottom:10px;max-height:45vh}
+}
+
+</style>
 </head>
 
 <body>
 
 <div id="topNotify"></div>
+
+<div id="mobileOverlay" onclick="adminMobile.close()"></div>
+<div id="mobileTopbar">
+  <button type="button" onclick="adminMobile.toggle()" aria-label="الطلبات">☰</button>
+  <div class="mobile-title" id="mobileTopTitle">لوحة الإدارة</div>
+  <button type="button" onclick="adminMobile.scrollMessages()" aria-label="آخر الرسائل">⬇️</button>
+</div>
+
 
 <div id="searchBox">
 
@@ -2324,6 +2514,7 @@ id="ordersList"></div>
 📥 تحميل الملفات
 </button>
 <button id="adminVoiceCallBtn" class="voice-call-btn" onclick="voiceCallAdmin.start()" disabled>📞 اتصال بالعميل</button>
+<button id="audioUnlockBtn" class="audio-unlock-btn" type="button" onclick="audioNotify.unlock()">🔊 تفعيل الصوت</button>
 
 
 </div>
@@ -2355,6 +2546,94 @@ onchange="changeStatus()">
 
 </select>
 
+</div>
+
+<div id="orderCommandCenter" class="order-command-center" aria-live="polite">
+  <div class="occ-head">
+    <div class="occ-identity"><div class="occ-avatar">🚨</div><div style="min-width:0"><div id="occTitle" class="occ-title">اختر طلباً</div><div id="occSub" class="occ-sub">لا يوجد طلب محدد</div></div></div>
+    <div id="occStatus" class="occ-status">جديد</div>
+  </div>
+  <div class="occ-grid">
+    <div class="occ-card"><div class="occ-label">👤 العميل</div><div id="occCustomer" class="occ-value">—</div></div>
+    <div class="occ-card"><div class="occ-label">📞 الهاتف</div><div id="occPhone" class="occ-value">—</div></div>
+    <div class="occ-card"><div class="occ-label">🛠️ الخدمة</div><div id="occService" class="occ-value">—</div></div>
+    <div class="occ-card"><div class="occ-label">🚗 السيارة</div><div id="occVehicle" class="occ-value">—</div></div>
+    <div class="occ-card"><div class="occ-label">👨‍✈️ السائق</div><div id="occDriver" class="occ-value">غير معين</div></div>
+    <div class="occ-card"><div class="occ-label">💰 السعر</div><div id="occPrice" class="occ-value">—</div></div>
+    <div class="occ-card" style="grid-column:span 2"><div class="occ-label">📍 المسار</div><div class="occ-route"><div id="occFrom" class="occ-value">—</div><div class="arrow">←</div><div id="occTo" class="occ-value">—</div></div></div>
+  </div>
+
+  <div class="occ-drivers" id="occDriversPanel">
+    <div class="occ-drivers-head">
+      <div>
+        <div class="occ-drivers-title">🚗 أقرب السائقين</div>
+        <div class="occ-drivers-meta" id="occDriversMeta">يتم حساب الأقرب حسب الموقع الحالي</div>
+      </div>
+      <button type="button" class="occ-refresh" onclick="dispatchCenter.refreshDrivers()">↻ تحديث</button>
+    </div>
+    <div id="occAssignedDriver" class="occ-assigned" style="display:none"></div>
+    <div id="occDriversList" class="occ-drivers-list">
+      <div class="occ-empty">اختر طلباً لحساب أقرب السائقين.</div>
+    </div>
+  </div>
+  <div class="occ-actions">
+    <button class="green" type="button" onclick="dispatchCenter.callClient()">📞 اتصال</button>
+    <button class="gold" type="button" onclick="dispatchCenter.mapClient()">🗺️ موقع العميل</button>
+    <button type="button" onclick="dispatchCenter.openServices()">📝 الخدمة</button>
+    <button type="button" onclick="dispatchCenter.openFiles()">📥 الملفات</button>
+    <button type="button" onclick="dispatchCenter.focusChat()">💬 المحادثة</button>
+  </div>
+</div>
+
+
+<!-- ===== CALL CENTER 2.0 ===== -->
+<section id="ccDashboard" aria-label="مؤشرات مركز الاتصال">
+  <div class="cc-kpi"><div><div id="ccKpiWaiting" class="n">0</div><div class="l">طلبات تنتظر</div></div><div class="i">⏳</div></div>
+  <div class="cc-kpi"><div><div id="ccKpiActive" class="n">0</div><div class="l">مكالمات نشطة</div></div><div class="i">📞</div></div>
+  <div class="cc-kpi"><div><div id="ccKpiToday" class="n">0</div><div class="l">مكالمات اليوم</div></div><div class="i">📅</div></div>
+  <div class="cc-kpi"><div><div id="ccKpiAnswered" class="n">0%</div><div class="l">نسبة الرد</div></div><div class="i">✅</div></div>
+  <div class="cc-kpi">
+    <div><div class="n" style="font-size:14px">حالة الموظف</div><div class="l">انقر للتبديل</div></div>
+    <button id="ccAgentStatus" type="button" class="available">🟢 متاح</button>
+  </div>
+</section>
+
+<div id="ccQueueBar">
+  <button class="cc-chip active" data-cc-filter="all">الكل <span id="ccCountAll">0</span></button>
+  <button class="cc-chip" data-cc-filter="new">🆕 جديد <span id="ccCountNew">0</span></button>
+  <button class="cc-chip" data-cc-filter="progress">🔧 جاري <span id="ccCountProgress">0</span></button>
+  <button class="cc-chip" data-cc-filter="completed">✅ مكتمل <span id="ccCountCompleted">0</span></button>
+  <button class="cc-chip" data-cc-filter="high">🚨 أولوية عالية <span id="ccCountHigh">0</span></button>
+  <button id="ccHistoryBtn" class="cc-chip" type="button">📋 سجل المكالمات</button>
+  <span id="ccSla">SLA: —</span>
+</div>
+
+<div id="ccIncomingBadge">📞 مكالمة واردة</div>
+
+<div id="ccCallDock" aria-live="polite">
+  <div class="cc-dock-head">
+    <div class="cc-dock-person">
+      <div class="cc-dock-avatar">📞</div>
+      <div style="min-width:0">
+        <div id="ccDockName" class="cc-dock-name">لا توجد مكالمة</div>
+        <div id="ccDockStatus" class="cc-dock-sub">جاهز</div>
+      </div>
+    </div>
+    <div id="ccDockTime" class="cc-dock-time">00:00</div>
+  </div>
+  <div class="cc-dock-actions">
+    <button id="ccDockMute" class="cc-dark" type="button">🔇 كتم</button>
+    <button id="ccDockOpen" class="cc-success" type="button">↗ فتح</button>
+    <button id="ccDockEnd" class="cc-danger" type="button">📞 إنهاء</button>
+  </div>
+</div>
+
+<div id="ccCallHistory" aria-label="سجل المكالمات">
+  <div class="cc-mini-head">
+    <div class="cc-mini-title">📋 سجل المكالمات</div>
+    <button id="ccCloseHistory" class="cc-close" type="button">✕</button>
+  </div>
+  <div id="ccHistoryList"></div>
 </div>
 
 <div class="messages"
@@ -2553,13 +2832,17 @@ border="1">
 
 </div>
 
-<audio id="notifySound">
-<source src="/sounds/notify.mp3">
+<audio id="notifySound" preload="auto">
+  <source src="/sounds/notify.mp3">
+</audio>
+<audio id="callRingtone" preload="auto" loop>
+  <source src="/sounds/call-ringtone.mp3">
 </audio>
 
 <script>
 
 const socket = io();
+window.socket = socket;
 
 // تسجيل هذه الصفحة كأدمن حتى يستطيع السيرفر توجيه
 // مكالمات العميل إليها مباشرة حتى لو لم يكن الطلب مفتوحاً.
@@ -2593,23 +2876,6 @@ socket.on('disconnect',()=>{
 
 let orders = [];
 
-socket.on("newOrder", order => {
-
-    console.log("NEW ORDER RECEIVED:", order);
-
-    orders.unshift(order);
-
-    renderOrders();
-
-    if (typeof playNotify === "function") {
-        playNotify();
-    }
-
-    if (typeof showTopNotify === "function") {
-        showTopNotify("🚘 طلب جديد");
-    }
-
-});
 
 /* ===== SERVICE EDITOR DATA ===== */
 /* These arrays must exist before the editor functions use them. */
@@ -2618,6 +2884,8 @@ let drivers = [];
 let cars = [];
 
 let currentOrderId = null;
+window.orders = orders;
+window.currentOrderId = currentOrderId;
 
 let markers = {};
 
@@ -2768,36 +3036,155 @@ document
 
 });
 
-/* ===== Notify ===== */
+/* ===== AUDIO NOTIFICATIONS ===== */
+const audioNotify = (() => {
+    let ctx = null;
+    let unlocked = false;
+    let ringtoneTimer = null;
+    let lastEvent = new Map();
+
+    function ensureContext(){
+        if(!ctx){
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if(!AC) return null;
+            ctx = new AC();
+        }
+        return ctx;
+    }
+
+    async function unlock(){
+        try{
+            const c = ensureContext();
+            if(c && c.state === 'suspended') await c.resume();
+            unlocked = true;
+
+            const test = document.getElementById('notifySound');
+            if(test){
+                test.volume = 0.5;
+                test.currentTime = 0;
+                await test.play();
+                test.pause();
+                test.currentTime = 0;
+            }
+
+            if('Notification' in window && Notification.permission === 'default'){
+                try{ await Notification.requestPermission(); }catch(e){}
+            }
+
+            const b = document.getElementById('audioUnlockBtn');
+            if(b){
+                b.classList.add('ready');
+                b.textContent = '🔊 الصوت مفعل';
+            }
+            showTopNotify('🔊 الإشعارات الصوتية مفعلة');
+        }catch(e){
+            console.warn('[AUDIO] unlock failed', e);
+            const b = document.getElementById('audioUnlockBtn');
+            if(b) b.textContent = '🔊 اضغط للتفعيل';
+        }
+    }
+
+    function dedupe(key, ttl=1200){
+        const now=Date.now();
+        const prev=lastEvent.get(key)||0;
+        if(now-prev < ttl) return false;
+        lastEvent.set(key,now);
+        if(lastEvent.size>100){
+            for(const [k,t] of lastEvent){
+                if(now-t>10000) lastEvent.delete(k);
+            }
+        }
+        return true;
+    }
+
+    function tone(kind='message'){
+        const c = ensureContext();
+        if(!c || !unlocked) return false;
+        try{
+            const now = c.currentTime;
+            const gain = c.createGain();
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(kind==='call'?0.22:0.12, now+0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now+0.22);
+            gain.connect(c.destination);
+
+            const osc = c.createOscillator();
+            osc.type='sine';
+            osc.frequency.setValueAtTime(kind==='order'?880:kind==='call'?660:520, now);
+            osc.frequency.exponentialRampToValueAtTime(kind==='call'?880:kind==='order'?660:390, now+0.20);
+            osc.connect(gain);
+            osc.start(now);
+            osc.stop(now+0.23);
+
+            if(kind==='call'){
+                setTimeout(()=>tone('call2'),260);
+            }
+            return true;
+        }catch(e){
+            return false;
+        }
+    }
+
+    function legacy(kind){
+        const sound=document.getElementById('notifySound');
+        if(!sound) return false;
+        try{
+            sound.currentTime=0;
+            sound.volume = kind==='call' ? 0.8 : 0.55;
+            const p=sound.play();
+            if(p && p.catch) p.catch(()=>{});
+            return true;
+        }catch(e){ return false; }
+    }
+
+    function notify(kind='message', title='إشعار جديد', text=''){
+        const key=kind+'|'+title+'|'+text;
+        if(!dedupe(key)) return;
+
+        showTopNotify(title);
+        tone(kind) || legacy(kind);
+
+        if('Notification' in window && Notification.permission==='granted'){
+            try{
+                const n=new Notification(title,{body:text || '', tag:'admin-'+kind});
+                setTimeout(()=>{ try{n.close()}catch(e){} },5000);
+            }catch(e){}
+        }
+    }
+
+    function stopRingtone(){
+        const r=document.getElementById('callRingtone');
+        if(r){
+            try{r.pause();r.currentTime=0;}catch(e){}
+        }
+        if(ringtoneTimer){clearInterval(ringtoneTimer);ringtoneTimer=null;}
+    }
+
+    function startRingtone(){
+        stopRingtone();
+        const r=document.getElementById('callRingtone');
+        if(r && unlocked){
+            try{r.volume=0.85; const p=r.play(); if(p&&p.catch)p.catch(()=>{});}catch(e){}
+        }else{
+            tone('call');
+            ringtoneTimer=setInterval(()=>tone('call'),1400);
+        }
+    }
+
+    return {unlock,notify,tone,startRingtone,stopRingtone,isUnlocked:()=>unlocked};
+})();
 
 function showTopNotify(text){
-
-    const notify =
-    document.getElementById(
-    'topNotify'
-    );
-
+    const notify=document.getElementById('topNotify');
+    if(!notify) return;
     notify.innerText=text;
-
     notify.style.display='block';
-
-    setTimeout(()=>{
-
-        notify.style.display='none';
-
-    },3000);
+    clearTimeout(window.__topNotifyTimer);
+    window.__topNotifyTimer=setTimeout(()=>{notify.style.display='none';},3500);
 }
 
-function playNotify(){
-
-    const sound =
-    document.getElementById(
-    'notifySound'
-    );
-
-    sound.currentTime=0;
-
-    sound.play().catch(()=>{});
+function playNotify(kind='message',title='إشعار جديد',text=''){
+    audioNotify.notify(kind,title,text);
 }
 
 /* ===== Render Orders ===== */
@@ -2879,6 +3266,7 @@ filteredOrders.forEach(order => {
 function openOrder(id){
 
     currentOrderId=id;
+    window.currentOrderId=id;
 
     const order =
     orders.find(o=>o.id===id);
@@ -2905,6 +3293,7 @@ function openOrder(id){
     renderMessages(order);
 
     joinOrderRoom(id);
+    try{window.dispatchCenter?.sync?.(order);window.dispatchEvent?.(new CustomEvent('dispatch:order-selected',{detail:order}));}catch(e){}
 
 }
 
@@ -3778,25 +4167,14 @@ function callDriver(phone){
 }
 /* ===== Socket ===== */
 
-socket.on(
-'newOrder',
-order=>{
-
-    console.log(
-        'NEW ORDER RECEIVED',
-        order
-    );
-
-    orders.unshift(order);
-
+socket.on('newOrder', order=>{
+    if(!order || order.id == null) return;
+    const id=String(order.id);
+    const idx=orders.findIndex(o=>String(o.id)===id);
+    if(idx>=0) orders[idx]=Object.assign({}, orders[idx], order);
+    else orders.unshift(order);
     renderOrders();
-
-    playNotify();
-
-    showTopNotify(
-    '🚘 طلب جديد'
-    );
-
+    playNotify('order','🚘 طلب جديد','تم استلام طلب خدمة جديد');
 });
 
 socket.on(
@@ -3830,11 +4208,7 @@ data=>{
 
     if(data.sender==='client'){
 
-        playNotify();
-
-        showTopNotify(
-        '📩 رسالة جديدة'
-        );
+        playNotify('message','📩 رسالة جديدة','وصلت رسالة جديدة من العميل');
     }
 
 });
@@ -3903,6 +4277,12 @@ document
 
 
 loadOrders();
+document.addEventListener('click',()=>{ 
+    if(window.audioNotify && !audioNotify.isUnlocked()){
+        // First user interaction silently attempts to unlock audio.
+        audioNotify.unlock().catch(()=>{});
+    }
+},{once:true});
 
 /* ===== Download Order Files ===== */
 
@@ -5678,12 +6058,15 @@ let state='idle';
 let muted=false;
 let remoteCandidateQueue=[];
 let pendingLocalIce=[];
+ let callTimeout=null;
 
 const rtcConfig={
-  iceServers:[
-    {urls:'stun:stun.l.google.com:19302'},
-    {urls:'stun:stun1.l.google.com:19302'}
-  ]
+  iceServers:(Array.isArray(window.VOICE_ICE_SERVERS)&&window.VOICE_ICE_SERVERS.length)
+    ? window.VOICE_ICE_SERVERS
+    : [
+        {urls:'stun:stun.l.google.com:19302'},
+        {urls:'stun:stun1.l.google.com:19302'}
+      ]
 };
 
 function log(event,data={}){console.log('[VOICE ADMIN '+event+']',data);}
@@ -5703,6 +6086,8 @@ function currentOrder(){
   catch(e){return '';}
 }
 function cleanup(sendEnd){
+   try{if(typeof audioNotify!=='undefined')audioNotify.stopRingtone();}catch(e){}
+   if(callTimeout){clearTimeout(callTimeout);callTimeout=null;}
   if(sendEnd&&callOrderId){
     log('END SEND',{orderId:String(callOrderId)});
     socketRef.emit('voiceCallEnded',{orderId:String(callOrderId)});
@@ -5734,7 +6119,7 @@ function setupPeer(){
     if(!pc)return;
     const s=pc.connectionState;
     log('CONNECTION STATE',{state:s});
-    if(s==='connected'){state='connected';setStatus('🟢 متصل صوتياً');controls('active');}
+    if(s==='connected'){if(callTimeout){clearTimeout(callTimeout);callTimeout=null;} state='connected';setStatus('🟢 متصل صوتياً');controls('active');}
     else if(s==='connecting')setStatus('🔄 جارٍ الاتصال...');
     else if(['failed','disconnected'].includes(s)){setStatus('⚠️ انقطع الاتصال');setTimeout(()=>cleanup(false),1000);}
   };
@@ -5769,11 +6154,20 @@ async function start(){
     log('REQUEST SEND',{orderId:id,socketId:socketRef.id});
     socketRef.emit('voiceCallRequest',{orderId:id,caller:'admin',callerName:'الأدمن'});
     btn.classList.add('calling');
+    callTimeout=setTimeout(()=>{
+      if(state==='calling'){
+        setStatus('⏱️ انتهت مهلة الرد');
+        try{socketRef.emit('voiceCallEnded',{orderId:String(callOrderId),reason:'timeout'});}catch(e){}
+        setTimeout(()=>cleanup(false),500);
+      }
+    },30000);
   }catch(e){console.error('[VOICE ADMIN] start failed',e);alert('تعذر الوصول إلى الميكروفون. اسمح بالميكروفون ثم حاول مرة أخرى.');cleanup(false);}
 }
 async function acceptIncoming(){
   try{
-    state='answering';controls('active');openUI('مكالمة واردة من العميل','🔄 جارٍ تشغيل الميكروفون...');
+    if(callTimeout){clearTimeout(callTimeout);callTimeout=null;}
+    try{if(typeof audioNotify!=='undefined')audioNotify.stopRingtone();}catch(e){}
+   state='answering';controls('active');openUI('مكالمة واردة من العميل','🔄 جارٍ تشغيل الميكروفون...');
     if(callOrderId&&typeof joinOrderRoom==='function')joinOrderRoom(callOrderId);
     setupPeer();await microphone();
     log('ACCEPT SEND',{orderId:String(callOrderId)});
@@ -5787,7 +6181,11 @@ async function acceptIncoming(){
 socketRef.on('voiceCallIncoming',data=>{
   const id=String(data?.orderId||'');
   log('INCOMING',{data,currentOrder:currentOrder(),state});
-  if(!data||!id||data.caller!=='client'||state!=='idle')return;
+  if(!data||!id||data.caller!=='client')return;
+  if(state!=='idle'){
+    try{socketRef.emit('voiceCallRejected',{orderId:id,reason:'admin-busy'});}catch(e){}
+    return;
+  }
 
   // أهم إصلاح: لا نشترط أن يكون الأدمن قد فتح الطلب مسبقاً.
   // نحدد الطلب تلقائياً ثم ننضم للغرفة قبل قبول المكالمة.
@@ -5808,13 +6206,26 @@ socketRef.on('voiceCallIncoming',data=>{
   state='incoming';
   openUI('📞 مكالمة واردة من العميل',data.callerPhone?('الرقم: '+data.callerPhone):'العميل يطلب التحدث معك صوتياً');
   controls('incoming');
-  try{if(typeof playNotify==='function')playNotify()}catch(e){}
+  callTimeout=setTimeout(()=>{
+    if(state==='incoming'){
+      try{socketRef.emit('voiceCallRejected',{orderId:String(callOrderId),reason:'no-answer'});}catch(e){}
+      setStatus('⏱️ لم يتم الرد');
+      setTimeout(()=>cleanup(false),700);
+    }
+  },30000);
+  try{
+    if(typeof audioNotify!=='undefined'){
+        audioNotify.startRingtone();
+        audioNotify.notify('call','📞 مكالمة واردة','العميل يطلب التحدث معك صوتياً');
+    }
+}catch(e){}
 });
 
 socketRef.on('voiceCallAccepted',async data=>{
   log('ACCEPTED',{data});
   if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
   try{
+    try{if(typeof audioNotify!=='undefined')audioNotify.stopRingtone();}catch(e){}
     const peer=setupPeer();
     const offer=await peer.createOffer();
     await peer.setLocalDescription(offer);
@@ -5871,5 +6282,448 @@ window.addEventListener('beforeunload',()=>{if(callOrderId)socketRef.emit('voice
 setInterval(()=>{if(btn)btn.disabled=!currentOrder()||state!=='idle';},500);
 })();
 </script>
+
+<script id="adminMobileUpgradeJS">
+window.adminMobile = (()=>{
+  const sidebar=()=>document.getElementById('ordersList');
+  const overlay=()=>document.getElementById('mobileOverlay');
+  function toggle(){
+    const el=sidebar(); if(!el)return;
+    const open=!el.classList.contains('mobile-open');
+    el.classList.toggle('mobile-open',open);
+    overlay()?.classList.toggle('show',open);
+  }
+  function close(){sidebar()?.classList.remove('mobile-open');overlay()?.classList.remove('show');}
+  function scrollMessages(){
+    const box=document.getElementById('messages'); if(box) box.scrollTop=box.scrollHeight;
+  }
+  function syncTitle(text){const el=document.getElementById('mobileTopTitle'); if(el&&text)el.textContent=text;}
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+  return {toggle,close,scrollMessages,syncTitle};
+})();
+
+(function(){
+  function patchOpenOrder(){
+    if(typeof window.openOrder!=='function' || window.__openOrderPatched) return;
+    const original=window.openOrder;
+    window.openOrder=function(id){
+      const r=original.apply(this,arguments);
+      try{window.adminMobile.close();const t=document.getElementById('orderTitle')?.innerText;window.adminMobile.syncTitle(t||'الطلب المحدد');}catch(e){}
+      return r;
+    };
+    window.__openOrderPatched=true;
+  }
+  const timer=setInterval(()=>{patchOpenOrder();if(window.__openOrderPatched)clearInterval(timer);},250);
+})();
+
+(function(){
+  const originalRender=window.renderMessages;
+  if(typeof originalRender==='function' && !window.__renderMessagesPatched){
+    window.renderMessages=function(){
+      const r=originalRender.apply(this,arguments);
+      requestAnimationFrame(()=>{const el=document.getElementById('messages');if(el)el.scrollTop=el.scrollHeight;});
+      return r;
+    };
+    window.__renderMessagesPatched=true;
+  }
+})();
+</script>
+
+<script id="dispatchPhase1JS">
+window.dispatchCenter=(()=>{
+  const byId=id=>document.getElementById(id);
+  const value=(o,keys,def='—')=>{for(const k of keys){const v=o?.[k];if(v!==undefined&&v!==null&&String(v).trim()!=='')return String(v)}return def};
+  const money=v=>{if(v==='—')return v;const n=Number(v);return Number.isFinite(n)?`${n.toFixed(3)} ر.ع`:String(v)};
+  function sync(order){const box=byId('orderCommandCenter');if(!box||!order){box?.classList.remove('show');return}box.classList.add('show');const id=value(order,['id','orderId'],'—');const customer=value(order,['customerName','memberName','clientName','name'],'عميل');const phone=value(order,['phone','mobile','clientPhone'],'—');const service=value(order,['service','serviceType'],'طلب مساعدة');const vehicle=value(order,['vehicleModel','vehicle','carModel'],'—');const driver=value(order,['driverName','driver','assignedDriver'],'غير معين');const price=money(value(order,['price','amount','total'],'—'));const from=value(order,['from','fromLocation','location','pickup'],'—');const to=value(order,['to','toLocation','destination','dropoff'],'—');const status=value(order,['status'],'جديد');byId('occTitle').textContent=`طلب #${id} — ${service}`;byId('occSub').textContent=`${customer} • ${phone}`;byId('occStatus').textContent=status;byId('occCustomer').textContent=customer;byId('occPhone').textContent=phone;byId('occService').textContent=service;byId('occVehicle').textContent=vehicle;byId('occDriver').textContent=driver;byId('occPrice').textContent=price;byId('occFrom').textContent=from;byId('occTo').textContent=to;try{window.adminMobile?.syncTitle?.(`طلب #${id}`)}catch(e){}}
+  function current(){try{return (typeof orders!=='undefined'&&Array.isArray(orders)&&typeof currentOrderId!=='undefined')?orders.find(o=>String(o.id)===String(currentOrderId)):null}catch(e){return null}}
+  function callClient(){try{window.voiceCallAdmin?.start?.()}catch(e){console.error(e)}}
+  function mapClient(){try{window.openClientMap?.()}catch(e){}}
+  function openServices(){try{window.openServices?.()}catch(e){}}
+  function openFiles(){try{window.downloadOrderFiles?.()}catch(e){}}
+  function focusChat(){byId('msgInput')?.focus();requestAnimationFrame(()=>{const m=byId('messages');if(m)m.scrollTop=m.scrollHeight})}
+  window.addEventListener('dispatch:order-selected',e=>sync(e.detail));
+  setTimeout(()=>sync(current()),600);
+  return {sync,current,callClient,mapClient,openServices,openFiles,focusChat};
+})();
+</script>
+
+
+<script id="dispatchDriverJS">
+window.dispatchCenter=window.dispatchCenter||{};
+(function(){
+  const byId=id=>document.getElementById(id);
+  const num=(v)=>{const n=Number(v);return Number.isFinite(n)?n:null};
+  const str=(v,d='')=>v===undefined||v===null?'':String(v||d).trim();
+  const get=(o,keys,d='')=>{for(const k of keys){const v=o?.[k];if(v!==undefined&&v!==null&&String(v).trim()!=='')return v}return d};
+  function point(o){
+    const lat=num(get(o,['lat','latitude','clientLat','customerLat','locationLat','pickupLat']));
+    const lng=num(get(o,['lng','lon','longitude','clientLng','customerLng','locationLng','pickupLng']));
+    return lat!==null&&lng!==null?{lat,lng}:null;
+  }
+  function driverOf(car){return car?.driver&&typeof car.driver==='object'?car.driver:car;}
+  function driverName(car){const d=driverOf(car);return str(get(d,['name','fullName','driverName','displayName'],get(car,['driverName','driver'], 'سائق')),'سائق');}
+  function driverPhone(car){const d=driverOf(car);return str(get(d,['phone','mobile','mobileNo'],get(car,['phone','mobile'],'')),'');}
+  function driverStatus(car){return str(get(car,['status','state'],get(driverOf(car),['status','state'],'Offline')),'Offline');}
+  function statusClass(status){const s=status.toLowerCase();if(s.includes('available')||s.includes('متاح')||s.includes('free')||s.includes('جاهز'))return 'available';if(s.includes('busy')||s.includes('مشغول'))return 'busy';return 'offline';}
+  function isAvailable(status){return statusClass(status)==='available';}
+  function carPoint(car){return point(car)||point(driverOf(car));}
+  function haversine(a,b){const R=6371,rad=Math.PI/180;const dLat=(b.lat-a.lat)*rad,dLng=(b.lng-a.lng)*rad;const x=Math.sin(dLat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLng/2)**2;return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
+  function currentOrder(){try{return orders.find(o=>String(o.id)===String(currentOrderId))||null}catch(e){return null}}
+  function getCars(){try{return Array.isArray(window.carsData)?window.carsData:[]}catch(e){return []}}
+  function setMeta(text){const el=byId('occDriversMeta');if(el)el.textContent=text;}
+  function assignedText(order){return str(get(order,['driverName','driver','assignedDriver','assignedDriverName'],''),'');}
+  function renderAssigned(order){
+    const el=byId('occAssignedDriver');if(!el)return;
+    const name=assignedText(order);
+    if(name){el.style.display='block';el.textContent=`✅ السائق المعين حالياً: ${name}`;} else el.style.display='none';
+  }
+  function renderDrivers(){
+    const list=byId('occDriversList'); if(!list)return;
+    const order=currentOrder();
+    if(!order){list.innerHTML='<div class="occ-empty">اختر طلباً لحساب أقرب السائقين.</div>';setMeta('لا يوجد طلب محدد');return;}
+    const origin=point(order);
+    let cars=getCars().map((car,index)=>{
+      const status=driverStatus(car);const p=carPoint(car);const distance=origin&&p?haversine(origin,p):null;
+      const d=driverOf(car);
+      return {car,index,status,name:driverName(car),phone:driverPhone(car),distance,distanceText:distance===null?'المسافة غير متاحة':`${distance.toFixed(distance<10?1:0)} كم`,plate:str(get(car,['plate','vehicleNo','plateNumber'],get(d,['plate','vehicleNo'],'')),'')};
+    });
+    cars.sort((a,b)=>{
+      const aa=isAvailable(a.status),bb=isAvailable(b.status);if(aa!==bb)return bb-aa;
+      if(a.distance===null&&b.distance!==null)return 1;if(a.distance!==null&&b.distance===null)return -1;
+      if(a.distance!==null&&b.distance!==null)return a.distance-b.distance;
+      return a.index-b.index;
+    });
+    const top=cars.slice(0,8);
+    if(!top.length){list.innerHTML='<div class="occ-empty">لا توجد سيارات/سائقين متصلين حالياً.</div>';setMeta('لا توجد بيانات سيارات');return;}
+    const assigned=assignedText(order);
+    list.innerHTML=top.map((item,i)=>{
+      const cls=statusClass(item.status);const best=i===0&&cls==='available';
+      const isAssigned=assigned&&item.name===assigned;
+      const disabled=!isAvailable(item.status);
+      return `<div class="occ-driver ${best?'best':''}">
+        <div class="occ-driver-avatar">${best?'⭐':'👨‍✈️'}</div>
+        <div class="occ-driver-main">
+          <div class="occ-driver-name">${escapeHtml(item.name)} ${isAssigned?'✅':''}</div>
+          <div class="occ-driver-sub">${escapeHtml(item.plate||'السيارة غير محددة')} ${item.phone?'• '+escapeHtml(item.phone):''}</div>
+          <div class="occ-driver-badges"><span class="occ-badge ${cls}">${escapeHtml(item.status)}</span><span class="occ-badge distance">📍 ${item.distanceText}</span></div>
+        </div>
+        <button type="button" class="occ-assign" ${disabled?'disabled':''} onclick="dispatchCenter.assignDriver(${item.index})">${isAssigned?'معين':'تعيين'}</button>
+      </div>`;
+    }).join('');
+    setMeta(origin?`أقرب ${Math.min(top.length,cars.length)} سائقين من موقع العميل`:`تم ترتيب السائقين حسب الحالة؛ موقع العميل غير متاح`);
+    renderAssigned(order);
+  }
+  function escapeHtml(v){return String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
+  async function assignDriver(index){
+    const order=currentOrder(),cars=getCars(),car=cars[index];if(!order||!car)return;
+    const driver=driverOf(car);const driverId=get(driver,['id','driverId'],get(car,['driverId','id'],''));const name=driverName(car);
+    if(!isAvailable(driverStatus(car))){alert('لا يمكن تعيين هذا السائق لأنه غير متاح حالياً.');return;}
+    const btns=document.querySelectorAll('.occ-assign');btns.forEach(b=>b.disabled=true);
+    try{
+      const payload={orderId:order.id,driverId:driverId||null,driverName:name,carId:get(car,['id','carId'],null),vehicleNo:get(car,['plate','vehicleNo','plateNumber'],null)};
+      let success=false,lastError='';
+      const custom=window.DISPATCH_ASSIGN_DRIVER_ENDPOINT;
+      const endpoints=custom?[String(custom).replace('{id}',encodeURIComponent(order.id))]:['/api/orders/'+encodeURIComponent(order.id)+'/assign-driver','/api/assign-driver'];
+      for(const url of endpoints){
+        try{
+          const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+          const data=await res.json().catch(()=>({}));
+          if(res.ok&&data.success!==false){success=true;break;} lastError=data.message||`HTTP ${res.status}`;
+        }catch(e){lastError=e.message||'network error';}
+      }
+      if(!success){
+        try{const sock=window.socket;if(sock){sock.emit('assignDriver',payload);success=true;}}catch(e){}
+      }
+      if(!success)throw new Error(lastError||'تعذر تعيين السائق');
+      order.driverId=driverId||order.driverId;order.driverName=name;order.assignedDriver=name;order.carId=payload.carId;order.vehicleNo=payload.vehicleNo;
+      try{window.dispatchCenter.sync(order)}catch(e){}
+      renderDrivers();
+      if(typeof showTopNotify==='function')showTopNotify(`✅ تم تعيين ${name} للطلب #${order.id}`);
+      if(typeof playNotify==='function')playNotify('assignment','تم تعيين السائق',name);
+    }catch(e){console.error('[DISPATCH] assign driver failed',e);alert('تعذر تعيين السائق. تأكد من مسار API الخاص بالتعيين في الخادم.');}
+    finally{btns.forEach(b=>b.disabled=false);}
+  }
+  async function refreshDrivers(){
+    try{
+      if(window.socket?.connected){
+        window.socket.emit('getCarsLocations');
+      }
+    }catch(e){}
+    // لا نعتمد على /api/cars هنا؛ التتبع الحي يصل عبر Socket.IO.
+    // هذا يمنع ظهور HTTP 500 في الواجهة إذا لم يكن endpoint موجوداً أو فيه خطأ بالخادم.
+    renderDrivers();
+  }
+  const originalSync=window.dispatchCenter.sync;
+  window.dispatchCenter.sync=function(order){if(typeof originalSync==='function')originalSync(order);renderAssigned(order);renderDrivers();};
+  window.dispatchCenter.renderDrivers=renderDrivers;window.dispatchCenter.refreshDrivers=refreshDrivers;window.dispatchCenter.assignDriver=assignDriver;
+  setTimeout(()=>renderDrivers(),700);
+  window.addEventListener('dispatch:order-selected',e=>{renderAssigned(e.detail);renderDrivers();});
+  if(window.socket){window.socket.on('carsLocations',()=>renderDrivers());window.socket.on('carMoved',()=>renderDrivers());}
+})();
+</script>
+
+
+
+<script>
+/* =========================================================
+   CALL CENTER 2.0 - FRONTEND ENHANCEMENTS
+   Compatible with existing Socket.IO/WebRTC implementation.
+========================================================= */
+(function(){
+  'use strict';
+
+  const CC_KEY='callCenter2.history.v1';
+  const CC_STATE='callCenter2.agentState.v1';
+  const cc = window.callCenterPlus = {
+    filter:'all',
+    agentState:localStorage.getItem(CC_STATE)||'available',
+    history:[],
+    activeCall:null,
+    startedAt:0,
+    timer:null
+  };
+
+  const $=id=>document.getElementById(id);
+  const safe=(v)=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const now=()=>new Date();
+  const todayKey=()=>now().toISOString().slice(0,10);
+
+  try{cc.history=JSON.parse(localStorage.getItem(CC_KEY)||'[]');if(!Array.isArray(cc.history))cc.history=[];}catch(e){cc.history=[];}
+
+  function persist(){localStorage.setItem(CC_KEY,JSON.stringify(cc.history.slice(-100)));}
+
+  function setAgentState(state){
+    cc.agentState=state;
+    localStorage.setItem(CC_STATE,state);
+    const b=$('ccAgentStatus'); if(!b)return;
+    b.className='';
+    if(state==='available'){b.classList.add('available');b.innerHTML='🟢 متاح';}
+    else if(state==='away'){b.classList.add('away');b.innerHTML='🟡 مشغول مؤقتاً';}
+    else {b.classList.add('busy');b.innerHTML='🔴 مشغول';}
+    try{window.socket?.emit('adminAvailabilityChanged',{status:state});}catch(e){}
+  }
+
+  $('ccAgentStatus')?.addEventListener('click',()=>{
+    const next=cc.agentState==='available'?'away':cc.agentState==='away'?'busy':'available';
+    setAgentState(next);
+    updateKpis();
+  });
+
+  function normalizeStatus(s){
+    const x=String(s||'').toLowerCase();
+    if(['مكتمل','completed','complete','done'].includes(x))return'completed';
+    if(['جاري التنفيذ','جاري','in progress','progress','assigned'].includes(x))return'progress';
+    if(['ملغي','cancelled','canceled'].includes(x))return'cancelled';
+    return'new';
+  }
+
+  function currentOrders(){
+    return Array.isArray(window.orders)?window.orders:[];
+  }
+
+  function updateKpis(){
+    const list=currentOrders();
+    const all=list.length;
+    const nw=list.filter(o=>normalizeStatus(o.status)==='new').length;
+    const prog=list.filter(o=>normalizeStatus(o.status)==='progress').length;
+    const done=list.filter(o=>normalizeStatus(o.status)==='completed').length;
+    const high=list.filter(o=>['high','urgent','عالي','عاجل'].includes(String(o.priority||'').toLowerCase())).length;
+    const active=cc.activeCall?1:0;
+    const todayCalls=cc.history.filter(x=>x.date===todayKey()).length;
+    const answered=cc.history.filter(x=>x.date===todayKey() && x.direction==='incoming');
+    const accepted=answered.filter(x=>x.result==='answered').length;
+    const rate=answered.length?Math.round(accepted/answered.length*100):0;
+    if($('ccKpiWaiting'))$('ccKpiWaiting').textContent=nw;
+    if($('ccKpiActive'))$('ccKpiActive').textContent=active;
+    if($('ccKpiToday'))$('ccKpiToday').textContent=todayCalls;
+    if($('ccKpiAnswered'))$('ccKpiAnswered').textContent=rate+'%';
+    if($('ccCountAll'))$('ccCountAll').textContent=all;
+    if($('ccCountNew'))$('ccCountNew').textContent=nw;
+    if($('ccCountProgress'))$('ccCountProgress').textContent=prog;
+    if($('ccCountCompleted'))$('ccCountCompleted').textContent=done;
+    if($('ccCountHigh'))$('ccCountHigh').textContent=high;
+
+    let sla='SLA: —';
+    const pending=list.filter(o=>normalizeStatus(o.status)==='new' && o.createdAt);
+    if(pending.length){
+      const oldest=pending.sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt))[0];
+      const mins=Math.max(0,Math.floor((Date.now()-new Date(oldest.createdAt).getTime())/60000));
+      sla='SLA: أقدم طلب '+mins+' دقيقة';
+    }
+    if($('ccSla'))$('ccSla').textContent=sla;
+  }
+
+  function applyFilter(filter){
+    cc.filter=filter;
+    document.querySelectorAll('[data-cc-filter]').forEach(b=>b.classList.toggle('active',b.dataset.ccFilter===filter));
+    const list=currentOrders();
+    const filtered=list.filter(o=>{
+      const st=normalizeStatus(o.status);
+      if(filter==='all')return true;
+      if(filter===st)return true;
+      if(filter==='high')return ['high','urgent','عالي','عاجل'].includes(String(o.priority||'').toLowerCase());
+      return false;
+    });
+    if(typeof window.renderOrders==='function'){
+      const old=window.__ccFilteredOrders;
+      window.__ccFilteredOrders=filtered;
+      window.renderOrders.__ccFiltered=filtered;
+      window.renderOrders(''); 
+      // restore original behavior after render by visually hiding non-matching rows
+      const nodes=[...document.querySelectorAll('#ordersList .order')];
+      const ids=new Set(filtered.map(x=>String(x.id)));
+      nodes.forEach(n=>{
+        const onclickKey=n.textContent;
+        const keep=filtered.some(o=>n.textContent.includes(String(o.phone||'')) || n.textContent.includes(String(o.service||'')));
+        n.style.display=keep?'':'none';
+      });
+      window.__ccFilteredOrders=old;
+    }
+  }
+  document.querySelectorAll('[data-cc-filter]').forEach(b=>b.addEventListener('click',()=>applyFilter(b.dataset.ccFilter)));
+
+  function activeOrder(){
+    const id=window.currentOrderId;
+    return (Array.isArray(window.orders)?window.orders:[]).find(o=>String(o.id)===String(id));
+  }
+
+  function addHistory(entry){
+    cc.history.push({
+      id:Date.now()+Math.random(),
+      date:todayKey(),
+      time:now().toLocaleTimeString('ar-OM',{hour:'2-digit',minute:'2-digit'}),
+      ...entry
+    });
+    persist(); renderHistory(); updateKpis();
+  }
+
+  function renderHistory(){
+    const box=$('ccHistoryList'); if(!box)return;
+    const items=cc.history.slice().reverse().slice(0,30);
+    if(!items.length){box.innerHTML='<div style="color:#94a3b8;font-size:12px;padding:12px">لا توجد مكالمات بعد.</div>';return;}
+    box.innerHTML=items.map(x=>`
+      <div class="cc-history-row">
+        <div class="cc-history-top">
+          <div class="cc-history-name">${safe(x.name||'عميل')}</div>
+          <div class="cc-history-status ${x.result==='answered'?'ok':x.result==='rejected'||x.result==='ended'?'bad':'wait'}">${safe(x.resultLabel||x.result||'—')}</div>
+        </div>
+        <div class="cc-history-meta">#${safe(x.orderId||'—')} · ${safe(x.direction==='incoming'?'واردة':'صادرة')} · ${safe(x.time||'')}</div>
+      </div>`).join('');
+  }
+
+  $('ccHistoryBtn')?.addEventListener('click',()=>{$('ccCallHistory')?.classList.toggle('show');renderHistory();});
+  $('ccCloseHistory')?.addEventListener('click',()=>$('ccCallHistory')?.classList.remove('show'));
+
+  function showDock(name,status,orderId){
+    cc.activeCall={name,status,orderId};
+    cc.startedAt=Date.now();
+    $('ccCallDock')?.classList.add('show');
+    if($('ccDockName'))$('ccDockName').textContent=name||'مكالمة صوتية';
+    if($('ccDockStatus'))$('ccDockStatus').textContent=status||'متصل';
+    startTimer(); updateKpis();
+  }
+  function hideDock(){
+    cc.activeCall=null;stopTimer();$('ccCallDock')?.classList.remove('show');updateKpis();
+  }
+  function startTimer(){
+    stopTimer();
+    const tick=()=>{
+      const s=Math.max(0,Math.floor((Date.now()-cc.startedAt)/1000));
+      const mm=String(Math.floor(s/60)).padStart(2,'0'), ss=String(s%60).padStart(2,'0');
+      if($('ccDockTime'))$('ccDockTime').textContent=mm+':'+ss;
+    };
+    tick();cc.timer=setInterval(tick,1000);
+  }
+  function stopTimer(){if(cc.timer){clearInterval(cc.timer);cc.timer=null;}}
+
+  $('ccDockOpen')?.addEventListener('click',()=>{
+    const id=cc.activeCall?.orderId;
+    if(id!=null && typeof window.openOrder==='function')window.openOrder(id);
+    else document.getElementById('adminVoiceCallModal')?.classList.add('show');
+  });
+  $('ccDockEnd')?.addEventListener('click',()=>{
+    try{window.voiceCallAdmin?.cleanup(true);}catch(e){}
+    hideDock();
+    addHistory({orderId:cc.activeCall?.orderId,direction:'incoming',result:'ended',resultLabel:'انتهت'});
+  });
+  $('ccDockMute')?.addEventListener('click',()=>document.getElementById('adminVoiceMute')?.click());
+
+  // Watch the current voice UI state and record call lifecycle.
+  const voiceModal=$('adminVoiceCallModal');
+  const voiceName=$('adminVoiceCallName');
+  const voiceStatus=$('adminVoiceCallStatus');
+  let lastVoiceState='';
+  let lastOrder='';
+
+  function syncVoiceUI(){
+    if(!voiceModal)return;
+    const visible=voiceModal.classList.contains('show');
+    const name=voiceName?.textContent||'مكالمة صوتية';
+    const status=voiceStatus?.textContent||'';
+    const order=String(window.currentOrderId||window.voiceCallAdmin?.orderId||'');
+    if(visible && (status!==lastVoiceState || order!==lastOrder)){
+      lastVoiceState=status;lastOrder=order;
+      const isIncoming=/واردة|عميل يطلب|incoming/i.test(status+' '+name);
+      showDock(name,status,order);
+      if(/تم رفض|رفض|ended|انتهت|انقطع/.test(status)){
+        addHistory({orderId:order,name,direction:isIncoming?'incoming':'outgoing',result:/رفض/.test(status)?'rejected':'ended',resultLabel:/رفض/.test(status)?'مرفوضة':'منتهية'});
+        hideDock();
+      }
+    }
+    if(!visible && cc.activeCall){
+      if(/متصل|connected|اتصال/.test(lastVoiceState)){
+        addHistory({orderId:lastOrder,name:voiceName?.textContent||'عميل',direction:'incoming',result:'ended',resultLabel:'منتهية'});
+      }
+      hideDock();
+    }
+    updateKpis();
+  }
+
+  if(voiceModal){
+    const observer=new MutationObserver(syncVoiceUI);
+    observer.observe(voiceModal,{attributes:true,attributeFilter:['class']});
+    if(voiceStatus){
+      const observer2=new MutationObserver(syncVoiceUI);
+      observer2.observe(voiceStatus,{childList:true,characterData:true,subtree:true});
+    }
+  }
+
+  // Capture incoming call event for queue badge and browser notification.
+  const sock=window.socket;
+  if(sock && typeof sock.on==='function'){
+    sock.on('voiceCallIncoming',(data)=>{
+      const orderId=String(data?.orderId||'');
+      $('ccIncomingBadge')&&( $('ccIncomingBadge').style.display='block' );
+      setTimeout(()=>{if($('ccIncomingBadge'))$('ccIncomingBadge').style.display='none';},12000);
+      const order=(Array.isArray(window.orders)?window.orders:[]).find(o=>String(o.id)===orderId);
+      addHistory({orderId,name:order?.customerName||data?.callerName||'عميل',direction:'incoming',result:'ringing',resultLabel:'واردة'});
+      updateKpis();
+    });
+    sock.on('voiceCallAccepted',data=>{if(cc.activeCall){if($('ccDockStatus'))$('ccDockStatus').textContent='🟢 متصل';}});
+    sock.on('voiceCallRejected',data=>{if(cc.activeCall){if($('ccDockStatus'))$('ccDockStatus').textContent='❌ مرفوضة';}});
+    sock.on('voiceCallEnded',data=>{if(cc.activeCall){if($('ccDockStatus'))$('ccDockStatus').textContent='📞 انتهت';}});
+    sock.on('disconnect',()=>{if(cc.activeCall){if($('ccDockStatus'))$('ccDockStatus').textContent='⚠️ الخادم غير متصل';}});
+    sock.on('connect',()=>{try{sock.emit('adminAvailabilityChanged',{status:cc.agentState});}catch(e){}});
+  }
+
+  // Shortcut keys for operators.
+  document.addEventListener('keydown',e=>{
+    if(e.target && ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+    if(e.key==='F2'){e.preventDefault();document.getElementById('adminVoiceCallBtn')?.click();}
+    if(e.key==='Escape' && cc.activeCall){try{window.voiceCallAdmin?.cleanup(true);}catch(err){}hideDock();}
+    if(e.key==='F3'){e.preventDefault();$('ccCallHistory')?.classList.toggle('show');renderHistory();}
+  });
+
+  // Auto refresh metrics without touching the original order logic.
+  setAgentState(cc.agentState);
+  renderHistory();
+  updateKpis();
+  setInterval(updateKpis,5000);
+
+  // Re-sync when the original page changes the selected order.
+  window.addEventListener('dispatch:order-selected',()=>setTimeout(updateKpis,50));
+})();
+</script>
+
 </body>
 </html>
