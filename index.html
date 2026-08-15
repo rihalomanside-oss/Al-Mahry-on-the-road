@@ -1406,67 +1406,151 @@ color:#111;
 }
 
 
-/* ===== Emoji Picker ===== */
+/* ===== Emoji Picker - New ===== */
 
-.emoji-picker{
-position:absolute;
-bottom:75px;
-right:15px;
-
-background:#111827;
-
-border:1px solid rgba(255,255,255,.08);
-
-border-radius:20px;
-
-padding:12px;
-
-display:none;
-
-flex-wrap:wrap;
-
-gap:10px;
-
-width:280px;
-
-max-height:220px;
-
-overflow-y:auto;
-
-z-index:99999;
-
-box-shadow:
-0 10px 30px rgba(0,0,0,.45);
+.emoji-picker {
+    position: absolute;
+    bottom: 72px;
+    right: 15px;
+    width: min(360px, calc(100vw - 30px));
+    max-height: min(430px, 70vh);
+    background: rgba(17,24,39,.98);
+    color: #fff;
+    border: 1px solid rgba(212,175,55,.28);
+    border-radius: 18px;
+    padding: 10px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 100000;
+    box-shadow: 0 18px 45px rgba(0,0,0,.55);
+    backdrop-filter: blur(14px);
+    animation: emojiPickerIn .18s ease;
+    overflow: hidden;
 }
 
-.emoji-picker span{
-
-font-size:24px;
-
-cursor:pointer;
-
-transition:.2s;
-
+.emoji-picker.show {
+    display: flex;
 }
 
-.emoji-picker span:hover{
-
-transform:scale(1.2);
-
+.emoji-picker-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
-@keyframes fadeIn{
-
-from{
-opacity:0;
-transform:translateY(10px);
+.emoji-picker-title {
+    flex: 1;
+    font-weight: 700;
+    font-size: 14px;
 }
 
-to{
-opacity:1;
-transform:none;
+.emoji-close-btn {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255,255,255,.08);
+    color: #fff;
+    font-size: 23px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
 }
 
+.emoji-close-btn:hover {
+    background: rgba(255,255,255,.16);
+}
+
+.emoji-search {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid rgba(255,255,255,.09);
+    background: rgba(255,255,255,.05);
+    color: #fff;
+    border-radius: 12px;
+    padding: 10px 12px;
+    outline: none;
+    font: inherit;
+}
+
+.emoji-search::placeholder {
+    color: rgba(255,255,255,.52);
+}
+
+.emoji-categories {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding-bottom: 2px;
+}
+
+.emoji-category {
+    border: 0;
+    background: rgba(255,255,255,.06);
+    color: #fff;
+    border-radius: 10px;
+    min-width: 38px;
+    height: 34px;
+    cursor: pointer;
+    font-size: 18px;
+}
+
+.emoji-category.active,
+.emoji-category:hover {
+    background: rgba(212,175,55,.22);
+}
+
+.emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 4px;
+    overflow-y: auto;
+    min-height: 0;
+    padding-right: 2px;
+}
+
+.emoji-item {
+    border: 0;
+    background: transparent;
+    border-radius: 10px;
+    font-size: 25px;
+    line-height: 1;
+    min-height: 38px;
+    cursor: pointer;
+    transition: transform .12s ease, background .12s ease;
+}
+
+.emoji-item:hover {
+    transform: scale(1.18);
+    background: rgba(255,255,255,.07);
+}
+
+.emoji-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 28px 10px;
+    color: rgba(255,255,255,.55);
+    font-size: 13px;
+}
+
+@keyframes emojiPickerIn {
+    from { opacity: 0; transform: translateY(8px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 600px) {
+    .emoji-picker {
+        right: 8px;
+        bottom: 68px;
+        width: min(340px, calc(100vw - 16px));
+    }
+    .emoji-grid {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
 }
 
 /* ===== تصغير عام للصفحة ===== */
@@ -2774,74 +2858,28 @@ display:none;
 </div>
 
 <!-- ===== Emoji Picker ===== -->
-
-<div class="emoji-picker" id="emojiPicker">
-
-<span onclick="insertEmoji('😀')">😀</span>
-<span onclick="insertEmoji('😁')">😁</span>
-<span onclick="insertEmoji('😂')">😂</span>
-<span onclick="insertEmoji('🤣')">🤣</span>
-<span onclick="insertEmoji('😊')">😊</span>
-<span onclick="insertEmoji('😍')">😍</span>
-<span onclick="insertEmoji('😘')">😘</span>
-<span onclick="insertEmoji('😎')">😎</span>
-<span onclick="insertEmoji('😭')">😭</span>
-<span onclick="insertEmoji('😡')">😡</span>
-<span onclick="insertEmoji('👍')">👍</span>
-<span onclick="insertEmoji('👎')">👎</span>
-<span onclick="insertEmoji('👏')">👏</span>
-<span onclick="insertEmoji('🙏')">🙏</span>
-<span onclick="insertEmoji('🔥')">🔥</span>
-<span onclick="insertEmoji('❤️')">❤️</span>
-<span onclick="insertEmoji('💔')">💔</span>
-<span onclick="insertEmoji('🎉')">🎉</span>
-<span onclick="insertEmoji('🚗')">🚗</span>
-<span onclick="insertEmoji('🛠️')">🛠️</span>
-<span onclick="insertEmoji('🛩️')">🛩️</span>
-<span onclick="insertEmoji('🐘')">🐘</span>
-<span onclick="insertEmoji('🐆')">🐆</span>
-<span onclick="insertEmoji('🐨')">🐨</span>
-<span onclick="insertEmoji('🦍')">🦍</span>
-<span onclick="insertEmoji('🐊')">🐊</span>
-<span onclick="insertEmoji('🦏')">🦏</span>
-<span onclick="insertEmoji('🦧')">🦧</span>
-<span onclick="insertEmoji('🐬')">🐬</span>
-<span onclick="insertEmoji('🪼')">🪼</span>
-<span onclick="insertEmoji('🐶')">🐶</span>
-<span onclick="insertEmoji('🪱')">🪱</span>
-<span onclick="insertEmoji('🍅')">🍅</span>
-<span onclick="insertEmoji('🍓')">🍓</span>
-<span onclick="insertEmoji('🚓')">🚓</span>
-<span onclick="insertEmoji('🚑')">🚑</span>
-<span onclick="insertEmoji('🚒')">🚒</span>
-<span onclick="insertEmoji('🛻')">🛻</span>
-<span onclick="insertEmoji('🚚')">🚚</span>
-<span onclick="insertEmoji('🛫')">🛫</span>
-<span onclick="insertEmoji('🛬')">🛬</span>
-<span onclick="insertEmoji('🛩️')">🛩️</span>
-<span onclick="insertEmoji('🚬')">🚬</span>
-<span onclick="insertEmoji('🎎')">🎎</span>
-<span onclick="insertEmoji('🪝')">🪝</span>
-<span onclick="insertEmoji('🏯')">🏯</span>
-<span onclick="insertEmoji('⏳')">⏳</span>
-<span onclick="insertEmoji('🖤')">🖤</span>
-<span onclick="insertEmoji('💓')">💓</span>
-<span onclick="insertEmoji('💚')">💚</span>
-<span onclick="insertEmoji('🤎')">🤎</span>
-<span onclick="insertEmoji('🎑')">🎑</span>
-<span onclick="insertEmoji('🌅')">🌅</span>
-<span onclick="insertEmoji('🧱')">🧱</span>
-<span onclick="insertEmoji('🏟️')">🏟️</span>
-<span onclick="insertEmoji('🎡')">🎡</span>
-<span onclick="insertEmoji('🎢')">🎢</span>
-<span onclick="insertEmoji('🎠')">🎠</span>
-<span onclick="insertEmoji('⛲')">⛲</span>
-
+<div class="emoji-picker" id="emojiPicker" aria-hidden="true">
+    <div class="emoji-picker-header">
+        <div class="emoji-picker-title">الإيموجي</div>
+        <button type="button" class="emoji-close-btn" id="emojiCloseBtn" aria-label="إغلاق">×</button>
+    </div>
+    <input id="emojiSearch" class="emoji-search" type="search" placeholder="ابحث عن إيموجي..." autocomplete="off">
+    <div class="emoji-categories" id="emojiCategories">
+        <button type="button" class="emoji-category active" data-category="recent" title="الأخيرة">🕘</button>
+        <button type="button" class="emoji-category" data-category="smileys" title="الوجوه">😀</button>
+        <button type="button" class="emoji-category" data-category="people" title="الأشخاص">👍</button>
+        <button type="button" class="emoji-category" data-category="animals" title="الحيوانات">🐶</button>
+        <button type="button" class="emoji-category" data-category="food" title="الطعام">🍕</button>
+        <button type="button" class="emoji-category" data-category="travel" title="السفر">🚗</button>
+        <button type="button" class="emoji-category" data-category="objects" title="الأشياء">🔧</button>
+        <button type="button" class="emoji-category" data-category="symbols" title="الرموز">❤️</button>
+    </div>
+    <div class="emoji-grid" id="emojiGrid"></div>
 </div>
+
 <div class="chat-actions">
 
-<button class="emoji-btn"
-onclick="toggleEmojiPicker()">
+<button class="emoji-btn" type="button" id="emojiToggleBtn" onclick="toggleEmojiPicker(event)" aria-label="الإيموجي">
 😊
 </button>
 
@@ -2985,6 +3023,7 @@ const typingBox = document.getElementById('typingBox');
 const servicesBox = document.getElementById('servicesBox');
 const locationText = document.getElementById('locationText');
 const socket = io();
+window.socket = socket;
 const joinedOrderRooms = new Set();
 function joinOrderRoom(id){
     const room = String(id || '');
@@ -4578,25 +4617,140 @@ document.body.classList.add('light');
 
 }
 
-// ===== Emoji Picker =====
+// ===== Emoji Picker - New =====
 
-function toggleEmojiPicker() {
+const EMOJI_DATA = {
+    recent: ['😀','😂','😍','😊','😎','😭','👍','🙏','❤️','🔥','✅','❌'],
+    smileys: ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥸','🤩','🥳','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🫡','🤭','🤫','🤥','😶','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐'],
+    people: ['👍','👎','👌','✌️','🤞','🤟','🤘','🤙','👋','👏','🙌','👐','🤲','🙏','💪','🫶','👀','🧠','💅','🫵','👈','👉','☝️','👇','✋','🤚','🖐️','🖖','🤏','✍️'],
+    animals: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐒','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🐺','🐗','🐴','🦄','🐝','🦋','🐌','🐞','🐜','🪲','🐢','🐍','🦎','🦂','🦀','🐙','🦑','🐠','🐟','🐬','🐳','🦭','🦈','🐊'],
+    food: ['🍎','🍏','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍒','🍑','🍍','🥝','🍅','🥑','🥕','🌽','🌶️','🥒','🥔','🍞','🥐','🥨','🧀','🥚','🍳','🍔','🍟','🍕','🌭','🌮','🌯','🥪','🍿','🍩','🍪','🎂','🍰','🧁','🍫','🍬','🍭','☕','🧃','🥤'],
+    travel: ['🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','🛵','🏍️','🚲','✈️','🛫','🛬','🚁','🛩️','🚢','⛵','🚤','🚀','🗺️','🗽','🗼','🏯','🏰','🏟️','🎡','🎢','⛲','🌅'],
+    objects: ['🔧','🛠️','🔨','⚙️','🔑','🔒','🔓','📱','💻','⌚','📷','🎥','🎙️','🎧','🔊','📎','📁','📄','📝','📌','✏️','💡','🔦','🧯','🧰','⏰','⏳','💰','💳','🎁','🎈','🎉','⚡','☀️','🌙'],
+    symbols: ['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💯','✅','☑️','✔️','❌','❗','❓','‼️','⁉️','⚠️','⭐','🌟','✨','🔥','💥','🎯','♻️','🔴','🟢','🔵','🟡']
+};
+
+let emojiCategory = 'recent';
+
+function getRecentEmojis() {
+    try {
+        return JSON.parse(localStorage.getItem('recentEmojis') || '[]');
+    } catch {
+        return [];
+    }
+}
+
+function saveRecentEmoji(emoji) {
+    const recent = [emoji, ...getRecentEmojis().filter(item => item !== emoji)].slice(0, 24);
+    localStorage.setItem('recentEmojis', JSON.stringify(recent));
+}
+
+function renderEmojiPicker(filter = '') {
+    const grid = document.getElementById('emojiGrid');
+    if (!grid) return;
+
+    const source = emojiCategory === 'recent'
+        ? getRecentEmojis()
+        : (EMOJI_DATA[emojiCategory] || []);
+
+    const q = String(filter || '').trim();
+    const items = q
+        ? Object.values(EMOJI_DATA).flat().filter((emoji, i, arr) => arr.indexOf(emoji) === i).filter(emoji => emoji.includes(q))
+        : source;
+
+    grid.innerHTML = '';
+
+    if (!items.length) {
+        grid.innerHTML = '<div class="emoji-empty">لا توجد إيموجيات مطابقة</div>';
+        return;
+    }
+
+    items.forEach(emoji => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'emoji-item';
+        button.textContent = emoji;
+        button.title = 'إضافة ' + emoji;
+        button.addEventListener('click', () => insertEmoji(emoji));
+        grid.appendChild(button);
+    });
+}
+
+function openEmojiPicker() {
+    const picker = document.getElementById('emojiPicker');
+    const search = document.getElementById('emojiSearch');
+    if (!picker) return;
+
+    picker.classList.add('show');
+    picker.setAttribute('aria-hidden', 'false');
+    renderEmojiPicker(search ? search.value : '');
+}
+
+function closeEmojiPicker(event) {
+    if (event) event.stopPropagation();
     const picker = document.getElementById('emojiPicker');
     if (!picker) return;
 
-    picker.style.display =
-        picker.style.display === 'flex'
-        ? 'none'
-        : 'flex';
+    picker.classList.remove('show');
+    picker.setAttribute('aria-hidden', 'true');
+}
+
+function toggleEmojiPicker(event) {
+    if (event) event.stopPropagation();
+    const picker = document.getElementById('emojiPicker');
+    if (!picker) return;
+
+    if (picker.classList.contains('show')) closeEmojiPicker();
+    else openEmojiPicker();
 }
 
 function insertEmoji(emoji) {
     const input = document.getElementById('chatInput');
     if (!input) return;
 
-    input.value += emoji;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    input.value = input.value.slice(0, start) + emoji + input.value.slice(end);
     input.focus();
+    const cursor = start + emoji.length;
+    input.setSelectionRange(cursor, cursor);
+    saveRecentEmoji(emoji);
+
+    if (emojiCategory === 'recent') renderEmojiPicker(document.getElementById('emojiSearch')?.value || '');
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    const picker = document.getElementById('emojiPicker');
+    const closeBtn = document.getElementById('emojiCloseBtn');
+    const search = document.getElementById('emojiSearch');
+    const categories = document.getElementById('emojiCategories');
+
+    renderEmojiPicker();
+
+    closeBtn?.addEventListener('click', closeEmojiPicker);
+
+    search?.addEventListener('input', () => renderEmojiPicker(search.value));
+
+    categories?.addEventListener('click', event => {
+        const button = event.target.closest('[data-category]');
+        if (!button) return;
+
+        emojiCategory = button.dataset.category;
+        categories.querySelectorAll('.emoji-category').forEach(item => item.classList.toggle('active', item === button));
+        renderEmojiPicker(search?.value || '');
+    });
+
+    document.addEventListener('click', event => {
+        if (!picker || !picker.classList.contains('show')) return;
+        if (picker.contains(event.target)) return;
+        if (event.target.closest('.emoji-btn')) return;
+        closeEmojiPicker();
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeEmojiPicker();
+    });
+});
 
 function deleteVoice(){
 
@@ -4745,8 +4899,6 @@ behavior:'smooth'
 
 </div>
 
-<button id="customerVoiceFloatingBtn" class="customer-voice-floating" type="button" onclick="voiceCallCustomer.start()" aria-label="اتصال صوتي بالأدمن">📞 اتصال صوتي بالأدمن</button>
-
 <audio id="sendSound" preload="auto">
 <source src="/sounds/send.mp3" type="audio/mpeg">
 </audio>
@@ -4803,7 +4955,7 @@ window.createOrder = function () {
 
 </script>
 
-<!-- ===== LIVE VOICE CALL UI ===== -->
+<!-- ===== LIVE VOICE CALL UI : SINGLE CLEAN IMPLEMENTATION ===== -->
 <div id="customerVoiceCallModal" class="voice-call-modal" aria-live="polite">
   <div class="voice-call-card">
     <div class="voice-call-avatar">📞</div>
@@ -4817,325 +4969,439 @@ window.createOrder = function () {
     </div>
   </div>
 </div>
+
 <audio id="customerVoiceRemoteAudio" autoplay playsinline></audio>
 <audio id="voiceCallRingtone" preload="auto" loop>
-    <source src="/sounds/ringtone.mp3" type="audio/mpeg">
+  <source src="/sounds/ringtone.mp3" type="audio/mpeg">
 </audio>
+
 <script>
-(function(){
-'use strict';
-const socketRef=window.socket||(typeof socket!=='undefined'?socket:null);
-if(!socketRef){console.error('[VOICE CUSTOMER] Socket.IO not found');return;}
+(function () {
+  'use strict';
 
-const modal=document.getElementById('customerVoiceCallModal');
-const nameEl=document.getElementById('customerVoiceCallName');
-const statusEl=document.getElementById('customerVoiceCallStatus');
-const accept=document.getElementById('customerVoiceAccept');
-const reject=document.getElementById('customerVoiceReject');
-const mute=document.getElementById('customerVoiceMute');
-const end=document.getElementById('customerVoiceEnd');
-const btn=document.getElementById('customerVoiceCallBtn');
-const audio=document.getElementById('customerVoiceRemoteAudio');
-const ringtone=document.getElementById("voiceCallRingtone");
-
-function playRingtone(){
-    if(!ringtone) return;
-    ringtone.currentTime=0;
-    ringtone.play().catch(()=>{});
-}
-
-function stopRingtone(){
-    if(!ringtone) return;
-    ringtone.pause();
-    ringtone.currentTime=0;
-}
-const floatingBtn=document.getElementById('customerVoiceFloatingBtn');
-const bottomBtn=document.getElementById('bottomVoiceCallBtn');
-
-let pc=null;
-let stream=null;
-let callOrderId=null;
-let state='idle';
-let muted=false;
-let remoteCandidateQueue=[];
-let pendingLocalIce=[];
-
-const rtcConfig={
-  iceServers:[
-    {urls:'stun:stun.l.google.com:19302'},
-    {urls:'stun:stun1.l.google.com:19302'}
-  ]
-};
-
-function log(event,data={}){
-  console.log('[VOICE CUSTOMER '+event+']',data);
-}
-function currentOrder(){
-  try{
-    return typeof orderId!=='undefined'&&orderId
-      ?String(orderId)
-      :String(localStorage.getItem('savedOrderId')||'');
-  }catch(e){
-    return String(localStorage.getItem('savedOrderId')||'');
+  const socketRef = window.socket || (typeof socket !== 'undefined' ? socket : null);
+  if (!socketRef) {
+    console.error('[VOICE CUSTOMER] Socket.IO not found');
+    return;
   }
-}
-function setStatus(t){statusEl.textContent=t;log('STATUS',{status:t});}
-function openUI(t,s){nameEl.textContent=t;setStatus(s);modal.classList.add('show');}
-function controls(mode){
-  const incoming=mode==='incoming';
-  const active=mode==='active';
-  accept.style.display=incoming?'inline-block':'none';
-  reject.style.display=(incoming||active)?'inline-block':'none';
-  mute.style.display=active?'inline-block':'none';
-  end.style.display=active?'inline-block':'none';
-}
-function closeUI(){modal.classList.remove('show');}
 
-function cleanup(sendEnd){
-  stopRingtone();
-  if(sendEnd&&callOrderId){
-    log('END SEND',{orderId:String(callOrderId)});
-    socketRef.emit('voiceCallEnded',{orderId:String(callOrderId)});
+  const modal = document.getElementById('customerVoiceCallModal');
+  const nameEl = document.getElementById('customerVoiceCallName');
+  const statusEl = document.getElementById('customerVoiceCallStatus');
+  const acceptBtn = document.getElementById('customerVoiceAccept');
+  const rejectBtn = document.getElementById('customerVoiceReject');
+  const muteBtn = document.getElementById('customerVoiceMute');
+  const endBtn = document.getElementById('customerVoiceEnd');
+  const callBtn = document.getElementById('customerVoiceCallBtn');
+  const bottomBtn = document.getElementById('bottomVoiceCallBtn');
+  const floatingBtn = document.getElementById('customerVoiceFloatingBtn');
+  const remoteAudio = document.getElementById('customerVoiceRemoteAudio');
+  const ringtone = document.getElementById('voiceCallRingtone');
+
+  let pc = null;
+  let stream = null;
+  let callOrderId = null;
+  let state = 'idle';
+  let muted = false;
+  let remoteCandidateQueue = [];
+  let pendingLocalIce = [];
+  let cleanupLock = false;
+
+  const rtcConfig = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' }
+    ]
+  };
+
+  function log(event, data = {}) {
+    console.log('[VOICE CUSTOMER]', event, data);
   }
-  if(stream)stream.getTracks().forEach(t=>t.stop());
-  if(pc){try{pc.close()}catch(e){}}
-  pc=null;stream=null;callOrderId=null;state='idle';muted=false;
-  remoteCandidateQueue=[];pendingLocalIce=[];
-  mute.classList.remove('active');
-  mute.textContent='🔇 كتم';
-  closeUI();
-  if(btn)btn.disabled=!currentOrder();
-  if(bottomBtn)bottomBtn.disabled=!currentOrder();
-  if(floatingBtn){floatingBtn.disabled=!currentOrder();floatingBtn.classList.toggle('show',!!currentOrder());}
-}
 
-function setupPeer(){
-  if(pc)return pc;
-  pc=new RTCPeerConnection(rtcConfig);
-  log('PEER CREATED',{orderId:callOrderId});
+  function currentOrder() {
+    try {
+      if (typeof orderId !== 'undefined' && orderId) return String(orderId);
+    } catch (_) {}
+    try {
+      return String(localStorage.getItem('savedOrderId') || '');
+    } catch (_) {
+      return '';
+    }
+  }
 
-  pc.onicecandidate=e=>{
-    if(!e.candidate||!callOrderId)return;
-    const payload={orderId:String(callOrderId),candidate:e.candidate};
-    if(!pc.remoteDescription){
-      pendingLocalIce.push(payload);
-      log('ICE QUEUED',{orderId:String(callOrderId)});
+  function stopRingtone() {
+    if (!ringtone) return;
+    try {
+      ringtone.pause();
+      ringtone.currentTime = 0;
+    } catch (_) {}
+  }
+
+  function playRingtone() {
+    if (!ringtone) return;
+    stopRingtone();
+    try {
+      const p = ringtone.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (_) {}
+  }
+
+  function setStatus(text) {
+    if (statusEl) statusEl.textContent = text;
+    log('STATUS', { status: text });
+  }
+
+  function openUI(title, status) {
+    if (nameEl) nameEl.textContent = title || 'مكالمة صوتية';
+    setStatus(status || 'جاهز');
+    if (modal) modal.classList.add('show');
+  }
+
+  function closeUI() {
+    if (modal) modal.classList.remove('show');
+  }
+
+  function controls(mode) {
+    const incoming = mode === 'incoming';
+    const active = mode === 'active';
+    if (acceptBtn) acceptBtn.style.display = incoming ? 'inline-block' : 'none';
+    if (rejectBtn) rejectBtn.style.display = (incoming || active) ? 'inline-block' : 'none';
+    if (muteBtn) muteBtn.style.display = active ? 'inline-block' : 'none';
+    if (endBtn) endBtn.style.display = active ? 'inline-block' : 'none';
+  }
+
+  function refreshButtons() {
+    const hasOrder = !!currentOrder();
+    const busy = state !== 'idle';
+    if (callBtn) callBtn.disabled = !hasOrder || busy;
+    if (bottomBtn) bottomBtn.disabled = !hasOrder || busy;
+    if (floatingBtn) {
+      floatingBtn.disabled = !hasOrder || busy;
+      floatingBtn.classList.toggle('show', hasOrder);
+    }
+  }
+
+  async function getMicrophone() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error('getUserMedia unavailable');
+    }
+    if (stream) return stream;
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      video: false
+    });
+    log('MICROPHONE READY');
+    return stream;
+  }
+
+  function setupPeer() {
+    if (pc) return pc;
+    pc = new RTCPeerConnection(rtcConfig);
+    log('PEER CREATED', { orderId: callOrderId });
+
+    pc.onicecandidate = event => {
+      if (!event.candidate || !callOrderId) return;
+      const payload = { orderId: String(callOrderId), candidate: event.candidate };
+      if (!pc.remoteDescription) {
+        pendingLocalIce.push(payload);
+        return;
+      }
+      socketRef.emit('voiceWebRTCIce', payload);
+    };
+
+    pc.ontrack = event => {
+      const remoteStream = event.streams && event.streams[0];
+      if (!remoteStream || !remoteAudio) return;
+      remoteAudio.srcObject = remoteStream;
+      const p = remoteAudio.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    };
+
+    pc.onconnectionstatechange = () => {
+      if (!pc) return;
+      const connectionState = pc.connectionState;
+      log('CONNECTION STATE', { state: connectionState });
+      if (connectionState === 'connected') {
+        state = 'connected';
+        stopRingtone();
+        setStatus('🟢 متصل صوتياً');
+        controls('active');
+      } else if (connectionState === 'connecting') {
+        state = 'connecting';
+        setStatus('🔄 جارٍ الاتصال...');
+      } else if (connectionState === 'disconnected' || connectionState === 'failed') {
+        setStatus(connectionState === 'failed' ? '❌ فشل الاتصال' : '⚠️ انقطع الاتصال');
+        setTimeout(() => cleanup(false, connectionState), 700);
+      }
+    };
+    return pc;
+  }
+
+  function addLocalTracks() {
+    if (!pc || !stream) return;
+    const existing = pc.getSenders().map(s => s.track && s.track.id).filter(Boolean);
+    stream.getTracks().forEach(track => {
+      if (!existing.includes(track.id)) pc.addTrack(track, stream);
+    });
+  }
+
+  async function flushLocalIce() {
+    if (!pc || !pc.remoteDescription || !callOrderId) return;
+    const queue = pendingLocalIce.splice(0);
+    queue.forEach(payload => socketRef.emit('voiceWebRTCIce', payload));
+  }
+
+  async function addQueuedRemoteIce() {
+    if (!pc || !pc.remoteDescription) return;
+    const queue = remoteCandidateQueue.splice(0);
+    for (const candidate of queue) {
+      try { await pc.addIceCandidate(candidate); } catch (e) { console.warn('[VOICE CUSTOMER] queued ICE failed', e); }
+    }
+  }
+
+  async function start() {
+    const id = currentOrder();
+    if (!id) {
+      alert('أرسل طلب خدمة أولاً.');
       return;
     }
-    log('ICE SEND',{orderId:String(callOrderId)});
-    socketRef.emit('voiceWebRTCIce',payload);
-  };
+    if (state !== 'idle') return;
 
-  pc.ontrack=e=>{
-    log('REMOTE TRACK',{orderId:String(callOrderId)});
-    audio.srcObject=e.streams[0];
-    audio.play().catch(err=>log('AUDIO PLAY BLOCKED',{message:err.message}));
-  };
-
-  pc.onconnectionstatechange=()=>{
-    if(!pc)return;
-    const s=pc.connectionState;
-    log('CONNECTION STATE',{state:s});
-    if(s==='connected'){
-      state='connected';
-      setStatus('🟢 متصل صوتياً');
-      controls('active');
-    }else if(s==='connecting'){
-      setStatus('🔄 جارٍ الاتصال...');
-    }else if(['failed','disconnected'].includes(s)){
-      setStatus('⚠️ انقطع الاتصال');
-      setTimeout(()=>cleanup(false),1000);
-    }
-  };
-  return pc;
-}
-
-async function flushLocalIce(){
-  if(!callOrderId||!pc?.remoteDescription)return;
-  const queue=pendingLocalIce.splice(0);
-  for(const payload of queue){
-    log('ICE SEND QUEUED',{orderId:String(callOrderId)});
-    socketRef.emit('voiceWebRTCIce',payload);
-  }
-}
-
-async function addQueuedRemoteIce(){
-  if(!pc?.remoteDescription)return;
-  const queue=remoteCandidateQueue.splice(0);
-  for(const c of queue){
-    try{await pc.addIceCandidate(c);log('ICE QUEUED ADDED');}
-    catch(e){console.warn('[VOICE CUSTOMER] queued ICE failed',e);}
-  }
-}
-
-async function microphone(){
-  if(!navigator.mediaDevices?.getUserMedia)throw new Error('getUserMedia unavailable');
-  if(stream)return;
-  stream=await navigator.mediaDevices.getUserMedia({
-    audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
-    video:false
-  });
-  log('MICROPHONE READY');
-  const peer=setupPeer();
-  stream.getTracks().forEach(t=>peer.addTrack(t,stream));
-}
-
-async function start(){
-  const id=currentOrder();
-  if(!id){alert('أرسل طلب خدمة أولاً.');return;}
-  if(state!=='idle')return;
-
-  callOrderId=id;
-  state='calling';
-  openUI('📞 الاتصال بالأدمن','📞 جارٍ طلب المكالمة...');
-  controls('active');
-
-  try{
-    setupPeer();
-    await microphone();
-    log('REQUEST SEND',{orderId:id,socketId:socketRef.id});
-    socketRef.emit('voiceCallRequest',{
-      orderId:id,
-      caller:'client',
-      callerName:'العميل',
-      callerPhone:(document.getElementById('phone')?.value||'')
-    });
-    setStatus('📞 في انتظار قبول الأدمن...');
-  }catch(e){
-    console.error('[VOICE CUSTOMER] start failed',e);
-    alert('تعذر الوصول إلى الميكروفون. اسمح بالميكروفون ثم حاول مرة أخرى.');
-    cleanup(false);
-  }
-}
-
-async function acceptIncoming(){
-  stopRingtone();
-  try{
-    state='answering';
-    openUI('مكالمة واردة من الأدمن','🔄 جارٍ تشغيل الميكروفون...');
+    callOrderId = id;
+    state = 'calling';
+    openUI('📞 الاتصال بالأدمن', '🔄 جارٍ الاتصال...');
     controls('active');
-    setupPeer();
-    await microphone();
-    log('ACCEPT SEND',{orderId:String(callOrderId)});
-    socketRef.emit('voiceCallAccepted',{orderId:String(callOrderId)});
-    setStatus('🔄 جارٍ إنشاء الاتصال...');
-  }catch(e){
-    console.error('[VOICE CUSTOMER] accept failed',e);
-    socketRef.emit('voiceCallRejected',{orderId:String(callOrderId),reason:'microphone'});
-    cleanup(false);
-  }
-}
+    refreshButtons();
 
-socketRef.on('voiceCallIncoming',data=>{
-  const id=currentOrder();
-  log('INCOMING',{data,currentOrder:id,state});
-  if(!data||String(data.orderId)!==id||data.caller!=='admin'||state!=='idle')return;
-  callOrderId=id;
-  state='incoming';
-  openUI('📞 مكالمة واردة من الأدمن','الأدمن يطلب التحدث معك صوتياً');
-  controls('incoming');
-  playRingtone();
-});
-
-socketRef.on('voiceCallAccepted',async data=>{
-  log('ACCEPTED',{data});
-  if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
-  try{
-    const peer=setupPeer();
-    const offer=await peer.createOffer();
-    await peer.setLocalDescription(offer);
-    log('OFFER SEND',{orderId:String(callOrderId)});
-    socketRef.emit('voiceWebRTCOffer',{orderId:String(callOrderId),offer:peer.localDescription});
-    setStatus('🔄 جارٍ إنشاء الاتصال...');
-  }catch(e){
-    console.error('[VOICE CUSTOMER] offer failed',e);
-    cleanup(true);
-  }
-});
-
-socketRef.on('voiceWebRTCOffer',async data=>{
-  log('OFFER RECEIVED',{orderId:data?.orderId});
-  if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
-  try{
-    const peer=setupPeer();
-    if(!stream)await microphone();
-    await peer.setRemoteDescription(new RTCSessionDescription(data.offer));
-    await addQueuedRemoteIce();
-    await flushLocalIce();
-    const answer=await peer.createAnswer();
-    await peer.setLocalDescription(answer);
-    log('ANSWER SEND',{orderId:String(callOrderId)});
-    socketRef.emit('voiceWebRTCAnswer',{orderId:String(callOrderId),answer:peer.localDescription});
-  }catch(e){console.error('[VOICE CUSTOMER] offer handling failed',e);}
-});
-
-socketRef.on('voiceWebRTCAnswer',async data=>{
-  log('ANSWER RECEIVED',{orderId:data?.orderId});
-  if(!pc||!callOrderId||String(data.orderId)!==String(callOrderId))return;
-  try{
-    await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
-    await addQueuedRemoteIce();
-    await flushLocalIce();
-  }catch(e){console.error('[VOICE CUSTOMER] answer failed',e);}
-});
-
-socketRef.on('voiceWebRTCIce',async data=>{
-  if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
-  try{
-    const c=new RTCIceCandidate(data.candidate);
-    if(pc?.remoteDescription?.type){
-      await pc.addIceCandidate(c);
-      log('ICE RECEIVED');
-    }else{
-      remoteCandidateQueue.push(c);
-      log('ICE RECEIVED QUEUED');
+    try {
+      setupPeer();
+      await getMicrophone();
+      addLocalTracks();
+      socketRef.emit('voiceCallRequest', {
+        orderId: String(id),
+        caller: 'client',
+        callerName: 'العميل',
+        callerPhone: document.getElementById('phone')?.value || ''
+      });
+      setStatus('📞 في انتظار قبول الأدمن...');
+      log('REQUEST SEND', { orderId: String(id) });
+    } catch (e) {
+      console.error('[VOICE CUSTOMER] start failed', e);
+      alert('تعذر الوصول إلى الميكروفون. اسمح بالميكروفون ثم حاول مرة أخرى.');
+      cleanup(false, 'microphone');
     }
-  }catch(e){console.warn('[VOICE CUSTOMER] ICE failed',e);}
-});
+  }
 
-socketRef.on('voiceCallRejected',data=>{
-  stopRingtone();
-  log('REJECTED',{data});
-  if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
-  setStatus('❌ تم رفض المكالمة');
-  setTimeout(()=>cleanup(false),800);
-});
+  async function acceptIncoming() {
+    if (!callOrderId || state !== 'incoming') return;
+    stopRingtone();
+    try {
+      state = 'answering';
+      openUI('مكالمة واردة من الأدمن', '🔄 جارٍ تشغيل الميكروفون...');
+      controls('active');
+      setupPeer();
+      await getMicrophone();
+      addLocalTracks();
+      socketRef.emit('voiceCallAccepted', { orderId: String(callOrderId) });
+      state = 'connecting';
+      setStatus('🔄 جارٍ إنشاء الاتصال...');
+    } catch (e) {
+      console.error('[VOICE CUSTOMER] accept failed', e);
+      socketRef.emit('voiceCallRejected', { orderId: String(callOrderId), reason: 'microphone' });
+      cleanup(false, 'microphone');
+    }
+  }
 
-socketRef.on('voiceCallEnded',data=>{
-  stopRingtone();
-  log('ENDED',{data});
-  if(!callOrderId||String(data.orderId)!==String(callOrderId))return;
-  setStatus('📞 انتهت المكالمة');
-  setTimeout(()=>cleanup(false),500);
-});
+  function rejectIncoming() {
+    stopRingtone();
+    if (callOrderId) socketRef.emit('voiceCallRejected', { orderId: String(callOrderId) });
+    cleanup(false, 'customer-rejected');
+  }
 
-accept.onclick=acceptIncoming;
-reject.onclick=()=>{
-  stopRingtone();
-  if(callOrderId)socketRef.emit('voiceCallRejected',{orderId:String(callOrderId)});
-  cleanup(false);
-};
-end.onclick=()=>{stopRingtone();cleanup(true);};
-mute.onclick=()=>{
-  if(!stream)return;
-  muted=!muted;
-  stream.getAudioTracks().forEach(t=>t.enabled=!muted);
-  mute.classList.toggle('active',muted);
-  mute.textContent=muted?'🔊 إلغاء الكتم':'🔇 كتم';
-};
+  function endCall() {
+    stopRingtone();
+    cleanup(true, 'customer-ended');
+  }
 
-window.voiceCallCustomer={start,cleanup};
-window.addEventListener('beforeunload',()=>{
-  stopRingtone();
-  if(callOrderId)socketRef.emit('voiceCallEnded',{orderId:String(callOrderId)});
-});
+  function toggleMute() {
+    if (!stream) return;
+    muted = !muted;
+    stream.getAudioTracks().forEach(track => { track.enabled = !muted; });
+    if (muteBtn) {
+      muteBtn.classList.toggle('active', muted);
+      muteBtn.textContent = muted ? '🔊 إلغاء الكتم' : '🔇 كتم';
+    }
+  }
 
-setInterval(()=>{
-  const has=!!currentOrder();
-  if(btn)btn.disabled=!has||state!=='idle';
-  if(bottomBtn)bottomBtn.disabled=!has||state!=='idle';
-  if(floatingBtn){floatingBtn.disabled=!has||state!=='idle';floatingBtn.classList.toggle('show',has);}
-},500);
+  function cleanup(sendEnd = false, reason = 'cleanup') {
+    if (cleanupLock) return;
+    cleanupLock = true;
+    const id = callOrderId;
+    stopRingtone();
+
+    if (sendEnd && id) {
+      try { socketRef.emit('voiceCallEnded', { orderId: String(id), reason }); } catch (_) {}
+    }
+
+    if (stream) {
+      stream.getTracks().forEach(track => {
+        try { track.stop(); } catch (_) {}
+      });
+    }
+
+    if (pc) {
+      try {
+        pc.onicecandidate = null;
+        pc.ontrack = null;
+        pc.onconnectionstatechange = null;
+        pc.close();
+      } catch (_) {}
+    }
+
+    if (remoteAudio) {
+      try { remoteAudio.pause(); } catch (_) {}
+      remoteAudio.srcObject = null;
+    }
+
+    pc = null;
+    stream = null;
+    callOrderId = null;
+    state = 'idle';
+    muted = false;
+    remoteCandidateQueue = [];
+    pendingLocalIce = [];
+
+    if (muteBtn) {
+      muteBtn.classList.remove('active');
+      muteBtn.textContent = '🔇 كتم';
+    }
+
+    closeUI();
+    refreshButtons();
+    cleanupLock = false;
+    log('CLEANUP', { reason });
+  }
+
+  socketRef.on('voiceCallIncoming', data => {
+    const id = currentOrder();
+    if (!data || String(data.orderId) !== id || data.caller !== 'admin' || state !== 'idle') return;
+    callOrderId = id;
+    state = 'incoming';
+    openUI('📞 مكالمة واردة من الأدمن', 'الأدمن يطلب التحدث معك صوتياً');
+    controls('incoming');
+    playRingtone();
+    refreshButtons();
+  });
+
+  socketRef.on('voiceCallAccepted', async data => {
+    if (!callOrderId || String(data?.orderId) !== String(callOrderId)) return;
+    stopRingtone();
+    try {
+      setupPeer();
+      await getMicrophone();
+      addLocalTracks();
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      socketRef.emit('voiceWebRTCOffer', { orderId: String(callOrderId), offer: pc.localDescription });
+      state = 'connecting';
+      setStatus('🔄 جارٍ إنشاء الاتصال...');
+    } catch (e) {
+      console.error('[VOICE CUSTOMER] offer failed', e);
+      cleanup(true, 'offer-failed');
+    }
+  });
+
+  socketRef.on('voiceWebRTCOffer', async data => {
+    if (!callOrderId || String(data?.orderId) !== String(callOrderId)) return;
+    try {
+      setupPeer();
+      await getMicrophone();
+      addLocalTracks();
+      await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+      await addQueuedRemoteIce();
+      await flushLocalIce();
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      socketRef.emit('voiceWebRTCAnswer', { orderId: String(callOrderId), answer: pc.localDescription });
+      state = 'connecting';
+      setStatus('🔄 جارٍ الاتصال...');
+    } catch (e) {
+      console.error('[VOICE CUSTOMER] offer handling failed', e);
+      cleanup(true, 'offer-handler-failed');
+    }
+  });
+
+  socketRef.on('voiceWebRTCAnswer', async data => {
+    if (!pc || !callOrderId || String(data?.orderId) !== String(callOrderId)) return;
+    try {
+      await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+      await addQueuedRemoteIce();
+      await flushLocalIce();
+    } catch (e) {
+      console.error('[VOICE CUSTOMER] answer failed', e);
+      cleanup(true, 'answer-failed');
+    }
+  });
+
+  socketRef.on('voiceWebRTCIce', async data => {
+    if (!callOrderId || String(data?.orderId) !== String(callOrderId)) return;
+    try {
+      const candidate = new RTCIceCandidate(data.candidate);
+      if (pc && pc.remoteDescription) await pc.addIceCandidate(candidate);
+      else remoteCandidateQueue.push(candidate);
+    } catch (e) {
+      console.warn('[VOICE CUSTOMER] ICE failed', e);
+    }
+  });
+
+  socketRef.on('voiceCallRejected', data => {
+    if (!callOrderId || String(data?.orderId) !== String(callOrderId)) return;
+    stopRingtone();
+    setStatus('❌ تم رفض المكالمة');
+    setTimeout(() => cleanup(false, 'rejected'), 500);
+  });
+
+  socketRef.on('voiceCallEnded', data => {
+    if (!callOrderId || String(data?.orderId) !== String(callOrderId)) return;
+    stopRingtone();
+    setStatus('📞 انتهت المكالمة');
+    setTimeout(() => cleanup(false, 'remote-ended'), 400);
+  });
+
+  socketRef.on('disconnect', () => {
+    stopRingtone();
+    if (state !== 'idle') cleanup(false, 'socket-disconnect');
+  });
+
+  if (acceptBtn) acceptBtn.onclick = acceptIncoming;
+  if (rejectBtn) rejectBtn.onclick = rejectIncoming;
+  if (muteBtn) muteBtn.onclick = toggleMute;
+  if (endBtn) endBtn.onclick = endCall;
+
+  window.voiceCallCustomer = {
+    start,
+    end: endCall,
+    reject: rejectIncoming,
+    mute: toggleMute,
+    cleanup
+  };
+
+  window.addEventListener('beforeunload', () => {
+    stopRingtone();
+    if (callOrderId) {
+      try { socketRef.emit('voiceCallEnded', { orderId: String(callOrderId), reason: 'page-unload' }); } catch (_) {}
+    }
+    if (stream) stream.getTracks().forEach(track => { try { track.stop(); } catch (_) {} });
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state === 'idle') stopRingtone();
+  });
+
+  setInterval(refreshButtons, 500);
+  refreshButtons();
+
+  console.log('[VOICE CUSTOMER] API READY', window.voiceCallCustomer);
 })();
 </script>
 </body>
