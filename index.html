@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🚘الـمـنقذ لعناية السيارات🚘AL MUNQID CAR CARE🚘</title>
+<title id="pageTitle">AL MUNQID CAR CARE</title>
 
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/leaflet/leaflet.css">
@@ -806,6 +806,28 @@ button:hover{
     color:#fff;
 }
 
+.emoji-toggle-icon{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    height:100%;
+    font-size:22px;
+    line-height:1;
+}
+
+/* When the picker is open, the button itself becomes a clear X button. */
+.emoji-btn.is-close .emoji-toggle-icon{
+    font-size:0;
+}
+.emoji-btn.is-close .emoji-toggle-icon::before{
+    content:"\00D7";
+    font-size:34px;
+    font-weight:800;
+    line-height:1;
+    display:block;
+}
+
 
 @media (max-width:768px){
 
@@ -1406,153 +1428,50 @@ color:#111;
 }
 
 
-/* ===== Emoji Picker - New ===== */
-
+/* ===== Emoji Picker ===== */
 .emoji-picker {
     position: absolute;
-    bottom: 72px;
-    right: 15px;
-    width: min(360px, calc(100vw - 30px));
-    max-height: min(430px, 70vh);
-    background: rgba(17,24,39,.98);
-    color: #fff;
-    border: 1px solid rgba(212,175,55,.28);
-    border-radius: 18px;
-    padding: 10px;
-    display: none;
-    flex-direction: column;
-    gap: 10px;
-    z-index: 100000;
-    box-shadow: 0 18px 45px rgba(0,0,0,.55);
-    backdrop-filter: blur(14px);
-    animation: emojiPickerIn .18s ease;
-    overflow: hidden;
-}
-
-.emoji-picker.show {
-    display: flex;
-}
-
-.emoji-picker-header {
-    display: flex;
-    align-items: center;
+    left: 12px;
+    bottom: 76px;
+    background: #111827;
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 20px;
+    padding: 12px;
+    display: none !important;
+    grid-template-columns: repeat(8, 1fr);
     gap: 8px;
-}
-
-.emoji-picker-title {
-    flex: 1;
-    font-weight: 700;
-    font-size: 14px;
-}
-
-.emoji-close-btn {
-    width: 32px;
-    height: 32px;
-    border: 0;
-    border-radius: 50%;
-    background: rgba(255,255,255,.08);
-    color: #fff;
-    font-size: 23px;
-    line-height: 1;
-    cursor: pointer;
-    display: grid;
-    place-items: center;
-    flex: 0 0 auto;
-}
-
-.emoji-close-btn:hover {
-    background: rgba(255,255,255,.16);
-}
-
-.emoji-search {
-    width: 100%;
-    box-sizing: border-box;
-    border: 1px solid rgba(255,255,255,.09);
-    background: rgba(255,255,255,.05);
-    color: #fff;
-    border-radius: 12px;
-    padding: 10px 12px;
-    outline: none;
-    font: inherit;
-}
-
-.emoji-search::placeholder {
-    color: rgba(255,255,255,.52);
-}
-
-.emoji-categories {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    padding-bottom: 2px;
-}
-
-.emoji-category {
-    border: 0;
-    background: rgba(255,255,255,.06);
-    color: #fff;
-    border-radius: 10px;
-    min-width: 38px;
-    height: 34px;
-    cursor: pointer;
-    font-size: 18px;
-}
-
-.emoji-category.active,
-.emoji-category:hover {
-    background: rgba(212,175,55,.22);
-}
-
-.emoji-grid {
-    display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 4px;
+    width: 300px;
+    max-width: calc(100% - 24px);
+    max-height: 230px;
     overflow-y: auto;
-    min-height: 0;
-    padding-right: 2px;
+    z-index: 100001;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45);
 }
-
-.emoji-item {
-    border: 0;
-    background: transparent;
-    border-radius: 10px;
-    font-size: 25px;
-    line-height: 1;
-    min-height: 38px;
+.emoji-picker.is-open {
+    display: grid !important;
+    animation: fadeIn .2s ease;
+}
+.emoji-picker span {
+    font-size: 24px;
     cursor: pointer;
-    transition: transform .12s ease, background .12s ease;
+    transition: .2s;
 }
 
-.emoji-item:hover {
-    transform: scale(1.18);
-    background: rgba(255,255,255,.07);
+.emoji-picker span:hover {
+    transform: scale(1.2);
 }
 
-.emoji-empty {
-    grid-column: 1 / -1;
-    text-align: center;
-    padding: 28px 10px;
-    color: rgba(255,255,255,.55);
-    font-size: 13px;
-}
-
-@keyframes emojiPickerIn {
-    from { opacity: 0; transform: translateY(8px) scale(.98); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@media (max-width: 600px) {
-    .emoji-picker {
-        right: 8px;
-        bottom: 68px;
-        width: min(340px, calc(100vw - 16px));
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
     }
-    .emoji-grid {
-        grid-template-columns: repeat(7, minmax(0, 1fr));
+
+    to {
+        opacity: 1;
+        transform: none;
     }
 }
-
 /* ===== تصغير عام للصفحة ===== */
 
 html{
@@ -2348,6 +2267,86 @@ button:active,.main-card:active,.srv:active{
 .section-content:not(.active){
   content-visibility:hidden;
 }
+
+/* ===== Customer mini floating voice-call UI ===== */
+#customerVoiceCallModal{
+  pointer-events:none !important;
+  background:transparent !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  display:none !important;
+  align-items:flex-start !important;
+  justify-content:flex-start !important;
+  inset:0 !important;
+  padding:0 !important;
+}
+#customerVoiceCallModal.show{
+  display:block !important;
+}
+#customerVoiceCallModal .voice-call-card{
+  pointer-events:auto !important;
+  position:fixed !important;
+  top:88px;
+  right:18px;
+  left:auto;
+  width:250px;
+  max-width:calc(100vw - 24px);
+  padding:12px 13px 11px !important;
+  border-radius:16px !important;
+  border:1px solid rgba(212,175,55,.72) !important;
+  box-shadow:0 12px 32px rgba(0,0,0,.38),0 0 16px rgba(212,175,55,.10) !important;
+  cursor:grab;
+  user-select:none;
+  -webkit-user-select:none;
+  touch-action:none;
+  z-index:1000000;
+}
+#customerVoiceCallModal .voice-call-card.dragging{
+  cursor:grabbing;
+}
+#customerVoiceCallModal .voice-call-avatar{
+  width:40px !important;
+  height:40px !important;
+  margin:0 auto 6px !important;
+  font-size:19px !important;
+  box-shadow:0 0 0 4px rgba(212,175,55,.08) !important;
+}
+#customerVoiceCallModal .voice-call-name{
+  font-size:14px !important;
+  line-height:1.2;
+}
+#customerVoiceCallModal .voice-call-status{
+  font-size:11px !important;
+  margin-top:4px !important;
+  min-height:16px !important;
+}
+#customerVoiceCallModal .voice-call-actions{
+  gap:6px !important;
+  margin-top:10px !important;
+}
+#customerVoiceCallModal .voice-call-actions button{
+  min-width:0 !important;
+  padding:7px 10px !important;
+  border-radius:9px !important;
+  font-size:11px !important;
+  line-height:1.1;
+}
+#customerVoiceCallModal .voice-call-actions button[style*="display:none"]{
+  display:none !important;
+}
+@media (max-width:600px){
+  #customerVoiceCallModal .voice-call-card{
+    top:76px;
+    right:10px;
+    width:220px;
+    padding:10px 11px !important;
+  }
+  #customerVoiceCallModal .voice-call-actions button{
+    padding:7px 8px !important;
+    font-size:10px !important;
+  }
+}
+
 </style>
 
 <script>
@@ -2406,12 +2405,7 @@ button:active,.main-card:active,.srv:active{
 
 <div class="title-wrapper">
     <div class="scroll-track">
-        <span class="lux-title">
-            🚘الـمـنقذ لعناية السيارات🚘
-        </span>
-        <span class="lux-title">
-            🚘AL MUNQID CAR CARE🚘
-        </span>
+        <span class="lux-title" id="siteNameTop">🚘الـمـنقذ لعناية السيارات🚘</span>
     </div>
 </div>
 
@@ -2420,7 +2414,7 @@ button:active,.main-card:active,.srv:active{
 <span id="chatBadge">0</span>
 </div>
 
-<button id="customerVoiceFloatingBtn" class="customer-voice-floating" type="button" onclick="voiceCallCustomer.start()" disabled>📞 اتصال بالأدمن</button>
+<button id="customerVoiceFloatingBtn" class="customer-voice-floating" type="button" onclick="voiceCallCustomer.start()" disabled></button>
 
 <header>
 
@@ -2429,13 +2423,11 @@ onclick="toggleLang()">
 EN
 </div>
 
-<button onclick="toggleTheme()">
+<button id="themeBtn" onclick="toggleTheme()" aria-label="تغيير المظهر" title="تغيير المظهر">
 🌙
 </button>
 
-<h2>
-🚘الـمـنقذ لعناية السيارات🚘AL MUNQID CAR CARE🚘
-</h2>
+<h2 id="siteNameHeader">🚘الـمـنقذ لعناية السيارات🚘</h2>
 
 </header>
 
@@ -2555,7 +2547,7 @@ onsubmit="sendOrder();return false;">
 
 <div class="gold-box">
 
-<h3>📋 البيانات المطلوبة</h3>
+<h3 id="requiredDataTitle"></h3>
 
 <input
 id="phone"
@@ -2706,7 +2698,7 @@ placeholder="اكتب المشكلة">
 📍 جاري تحديد الموقع...
 </div>
 
-<button
+<button id="submitOrderBtn"
 type="submit"
 class="submit-order-btn">
 
@@ -2794,9 +2786,10 @@ document.getElementById('cashServiceSelect').value
 <!-- HEADER -->
 <div class="chat-header">
 
-    <span>💬 خدمة العملاء</span>
+    <span id="chatHeaderTitle">💬 خدمة العملاء</span>
 
     <button
+    id="chatCloseBtn"
     onclick="toggleChat()"
     style="
     background:#ef4444;
@@ -2829,10 +2822,9 @@ align-items:center;
 margin-bottom:8px;
 ">
 
-<span>📦 حالة الطلب</span>
+<span id="orderStatusLabel"></span>
 
 <span id="orderStatusText">
-جديد
 </span>
 
 </div>
@@ -2858,29 +2850,74 @@ display:none;
 </div>
 
 <!-- ===== Emoji Picker ===== -->
-<div class="emoji-picker" id="emojiPicker" aria-hidden="true">
-    <div class="emoji-picker-header">
-        <div class="emoji-picker-title">الإيموجي</div>
-        <button type="button" class="emoji-close-btn" id="emojiCloseBtn" aria-label="إغلاق">×</button>
-    </div>
-    <input id="emojiSearch" class="emoji-search" type="search" placeholder="ابحث عن إيموجي..." autocomplete="off">
-    <div class="emoji-categories" id="emojiCategories">
-        <button type="button" class="emoji-category active" data-category="recent" title="الأخيرة">🕘</button>
-        <button type="button" class="emoji-category" data-category="smileys" title="الوجوه">😀</button>
-        <button type="button" class="emoji-category" data-category="people" title="الأشخاص">👍</button>
-        <button type="button" class="emoji-category" data-category="animals" title="الحيوانات">🐶</button>
-        <button type="button" class="emoji-category" data-category="food" title="الطعام">🍕</button>
-        <button type="button" class="emoji-category" data-category="travel" title="السفر">🚗</button>
-        <button type="button" class="emoji-category" data-category="objects" title="الأشياء">🔧</button>
-        <button type="button" class="emoji-category" data-category="symbols" title="الرموز">❤️</button>
-    </div>
-    <div class="emoji-grid" id="emojiGrid"></div>
-</div>
 
+<div class="emoji-picker" id="emojiPicker" aria-hidden="true">
+
+<span role="button" tabindex="0" data-emoji="😀">😀</span>
+<span role="button" tabindex="0" data-emoji="😁">😁</span>
+<span role="button" tabindex="0" data-emoji="😂">😂</span>
+<span role="button" tabindex="0" data-emoji="🤣">🤣</span>
+<span role="button" tabindex="0" data-emoji="😊">😊</span>
+<span role="button" tabindex="0" data-emoji="😍">😍</span>
+<span role="button" tabindex="0" data-emoji="😘">😘</span>
+<span role="button" tabindex="0" data-emoji="😎">😎</span>
+<span role="button" tabindex="0" data-emoji="😭">😭</span>
+<span role="button" tabindex="0" data-emoji="😡">😡</span>
+<span role="button" tabindex="0" data-emoji="👍">👍</span>
+<span role="button" tabindex="0" data-emoji="👎">👎</span>
+<span role="button" tabindex="0" data-emoji="👏">👏</span>
+<span role="button" tabindex="0" data-emoji="🙏">🙏</span>
+<span role="button" tabindex="0" data-emoji="🔥">🔥</span>
+<span role="button" tabindex="0" data-emoji="❤️">❤️</span>
+<span role="button" tabindex="0" data-emoji="💔">💔</span>
+<span role="button" tabindex="0" data-emoji="🎉">🎉</span>
+<span role="button" tabindex="0" data-emoji="🚗">🚗</span>
+<span role="button" tabindex="0" data-emoji="🛠️">🛠️</span>
+<span role="button" tabindex="0" data-emoji="🛩️">🛩️</span>
+<span role="button" tabindex="0" data-emoji="🐘">🐘</span>
+<span role="button" tabindex="0" data-emoji="🐆">🐆</span>
+<span role="button" tabindex="0" data-emoji="🐨">🐨</span>
+<span role="button" tabindex="0" data-emoji="🦍">🦍</span>
+<span role="button" tabindex="0" data-emoji="🐊">🐊</span>
+<span role="button" tabindex="0" data-emoji="🦏">🦏</span>
+<span role="button" tabindex="0" data-emoji="🦧">🦧</span>
+<span role="button" tabindex="0" data-emoji="🐬">🐬</span>
+<span role="button" tabindex="0" data-emoji="🪼">🪼</span>
+<span role="button" tabindex="0" data-emoji="🐶">🐶</span>
+<span role="button" tabindex="0" data-emoji="🪱">🪱</span>
+<span role="button" tabindex="0" data-emoji="🍅">🍅</span>
+<span role="button" tabindex="0" data-emoji="🍓">🍓</span>
+<span role="button" tabindex="0" data-emoji="🚓">🚓</span>
+<span role="button" tabindex="0" data-emoji="🚑">🚑</span>
+<span role="button" tabindex="0" data-emoji="🚒">🚒</span>
+<span role="button" tabindex="0" data-emoji="🛻">🛻</span>
+<span role="button" tabindex="0" data-emoji="🚚">🚚</span>
+<span role="button" tabindex="0" data-emoji="🛫">🛫</span>
+<span role="button" tabindex="0" data-emoji="🛬">🛬</span>
+<span role="button" tabindex="0" data-emoji="🛩️">🛩️</span>
+<span role="button" tabindex="0" data-emoji="🚬">🚬</span>
+<span role="button" tabindex="0" data-emoji="🎎">🎎</span>
+<span role="button" tabindex="0" data-emoji="🪝">🪝</span>
+<span role="button" tabindex="0" data-emoji="🏯">🏯</span>
+<span role="button" tabindex="0" data-emoji="⏳">⏳</span>
+<span role="button" tabindex="0" data-emoji="🖤">🖤</span>
+<span role="button" tabindex="0" data-emoji="💓">💓</span>
+<span role="button" tabindex="0" data-emoji="💚">💚</span>
+<span role="button" tabindex="0" data-emoji="🤎">🤎</span>
+<span role="button" tabindex="0" data-emoji="🎑">🎑</span>
+<span role="button" tabindex="0" data-emoji="🌅">🌅</span>
+<span role="button" tabindex="0" data-emoji="🧱">🧱</span>
+<span role="button" tabindex="0" data-emoji="🏟️">🏟️</span>
+<span role="button" tabindex="0" data-emoji="🎡">🎡</span>
+<span role="button" tabindex="0" data-emoji="🎢">🎢</span>
+<span role="button" tabindex="0" data-emoji="🎠">🎠</span>
+<span role="button" tabindex="0" data-emoji="⛲">⛲</span>
+
+</div>
 <div class="chat-actions">
 
-<button class="emoji-btn" type="button" id="emojiToggleBtn" onclick="toggleEmojiPicker(event)" aria-label="الإيموجي">
-😊
+<button type="button" class="emoji-btn" id="emojiToggleBtn" aria-expanded="false" aria-controls="emojiPicker" aria-label="فتح الإيموجي">
+<span class="emoji-toggle-icon" aria-hidden="true">😊</span>
 </button>
 
 <input id="chatInput"
@@ -2888,7 +2925,7 @@ placeholder="اكتب رسالتك..."
 oninput="sendTyping()">
 
 <button onclick="sendMsg()">➤</button>
-<button id="customerVoiceCallBtn" class="voice-call-btn" type="button" onclick="voiceCallCustomer.start()">📞 اتصال بالأدمن</button>
+<button id="customerVoiceCallBtn" class="voice-call-btn" type="button" onclick="voiceCallCustomer.start()"></button>
 
 
 <input type="file"
@@ -3072,8 +3109,7 @@ socket.on('quickOrderCreated', data => {
 
     appendMessage(
         'admin',
-        `✅ تم إرسال طلب خدمة:
-${data.order.service}`
+        `${t('orderReceived')}:\n${data.order.service}`
     );
 
     playSound('orderSound');
@@ -3083,7 +3119,7 @@ ${data.order.service}`
     document.getElementById(
         'quickOrderStatus'
     ).innerText =
-    '✅ تم إرسال الطلب بنجاح';
+    t('quickOrderSent');
 
 });
 
@@ -3153,7 +3189,56 @@ let unread = 0;
 const translations = {
 
 ar:{
-     requestService:'📤 طلب الخدمة',
+     siteName:'🚘 المنقذ لعناية السيارات 🚘',
+pageTitle:'AL MUNQID CAR CARE',
+requestService:'📤 طلب الخدمة',
+voiceCallAdmin:'📞 الاتصال بالأدمن',
+home:'الرئيسية', servicesNav:'الخدمات', insuranceNav:'التأمينات', chatNav:'الدردشة', callNav:'اتصال',
+orderStatus:'📦 حالة الطلب',
+quickOrderSent:'✅ تم إرسال الطلب بنجاح',
+quickOrderFailed:'❌ فشل إرسال الطلب',
+serverUnavailable:'الاتصال بالخادم غير متوفر',
+fileTooLarge:'الملف كبير جدًا',
+enterPhone:'يرجى إدخال رقم الهاتف',
+selectService:'يرجى اختيار الخدمة',
+describeProblem:'يرجى كتابة وصف المشكلة',
+frontCarImage:'يرجى رفع صورة أمام السيارة',
+backCarImage:'يرجى رفع صورة خلف السيارة',
+rightCarImage:'يرجى رفع صورة يمين السيارة',
+leftCarImage:'يرجى رفع صورة يسار السيارة',
+frontOwnershipImage:'يرجى رفع صورة ملكية السيارة الأمامية',
+backOwnershipImage:'يرجى رفع صورة ملكية السيارة الخلفية',
+insuranceDocument:'يرجى رفع وثيقة التأمين',
+enableLocation:'يرجى تفعيل الموقع',
+connectionError:'حدث خطأ في الاتصال',
+recordFailed:'فشل تسجيل الصوت',
+noRecording:'لا يوجد تسجيل صوتي',
+needOrder:'يجب إرسال طلب أولاً',
+uploadVoiceFailed:'فشل رفع الصوت',
+sendVoiceError:'خطأ أثناء إرسال الصوت',
+callTitle:'مكالمة صوتية',
+ready:'جاهز',
+accept:'✅ قبول',
+reject:'❌ رفض',
+mute:'🔇 كتم',
+unmute:'🔊 إلغاء الكتم',
+endCall:'📞 إنهاء',
+callAdmin:'📞 الاتصال بالأدمن',
+calling:'🔄 جارٍ الاتصال...',
+waitingAccept:'📞 في انتظار قبول الأدمن...',
+incomingAdmin:'📞 مكالمة واردة من الأدمن',
+micStarting:'🔄 جارٍ تشغيل الميكروفون...',
+connecting:'🔄 جارٍ إنشاء الاتصال...',
+connected:'🟢 متصل صوتياً',
+connectionFailed:'❌ فشل الاتصال',
+connectionLost:'⚠️ انقطع الاتصال',
+callRejected:'❌ تم رفض المكالمة',
+callEnded:'📞 انتهت المكالمة',
+adminWantsVoice:'الأدمن يطلب التحدث معك صوتياً',
+micDenied:'تعذر الوصول إلى الميكروفون. اسمح بالميكروفون ثم حاول مرة أخرى.',
+sendOrderFirst:'أرسل طلب خدمة أولاً.' ,
+chatClose:'إغلاق',
+theme:'تغيير المظهر',
 
 heroTitle:'خدمات المساعدة على الطريق',
 heroSub:'خدمة سريعة وآمنة على مدار الساعة',
@@ -3175,6 +3260,7 @@ carImages:'🚗 أختار الخدمة  ',
 ownershipTitle:'🪪 ملكية السيارة',
 insuranceTitle:'📄 وثيقة التأمين',
 locationTitle:'📍 الموقع',
+vehicleDocs:'📂 صور ومستندات السيارة',
 
 comprehensiveInsurance:'📄 تأمين شامل',
 accidentInsurance:'🚘 تأمين ضد الحوادث',
@@ -3220,6 +3306,8 @@ right:'يمين',
 left:'يسار',
 
 sendOrder:'إرسال الطلب',
+typingNow:'✍️ يكتب الآن...',
+sendingOrder:'⏳ جاري إرسال الطلب...',
 
 customerService:'💬 خدمة العملاء',
 
@@ -3237,7 +3325,56 @@ downloadFile:'📎 ⬇ تحميل الملف'
 },
 
 en:{
-    requestService:'📤 Request Service',
+    siteName:'🚘 AL MUNQID CAR CARE 🚘',
+pageTitle:'AL MUNQID CAR CARE',
+requestService:'📤 Request Service',
+voiceCallAdmin:'📞 Contact Admin',
+home:'Home', servicesNav:'Services', insuranceNav:'Insurance', chatNav:'Chat', callNav:'Call',
+orderStatus:'📦 Order Status',
+quickOrderSent:'✅ Request sent successfully',
+quickOrderFailed:'❌ Failed to send request',
+serverUnavailable:'Server connection unavailable',
+fileTooLarge:'File is too large',
+enterPhone:'Please enter phone number',
+selectService:'Please select a service',
+describeProblem:'Please describe the problem',
+frontCarImage:'Please upload front car image',
+backCarImage:'Please upload back car image',
+rightCarImage:'Please upload right car image',
+leftCarImage:'Please upload left car image',
+frontOwnershipImage:'Please upload front ownership image',
+backOwnershipImage:'Please upload back ownership image',
+insuranceDocument:'Please upload insurance document',
+enableLocation:'Please enable location',
+connectionError:'Connection error',
+recordFailed:'Voice recording failed',
+noRecording:'No voice recording available',
+needOrder:'Please submit a service request first',
+uploadVoiceFailed:'Failed to upload voice',
+sendVoiceError:'Error sending voice message',
+callTitle:'Voice Call',
+ready:'Ready',
+accept:'✅ Accept',
+reject:'❌ Reject',
+mute:'🔇 Mute',
+unmute:'🔊 Unmute',
+endCall:'📞 End',
+callAdmin:'📞 Call Admin',
+calling:'🔄 Calling...',
+waitingAccept:'📞 Waiting for admin to accept...',
+incomingAdmin:'📞 Incoming call from admin',
+micStarting:'🔄 Starting microphone...',
+connecting:'🔄 Connecting...',
+connected:'🟢 Connected',
+connectionFailed:'❌ Connection failed',
+connectionLost:'⚠️ Connection lost',
+callRejected:'❌ Call rejected',
+callEnded:'📞 Call ended',
+adminWantsVoice:'The admin wants to talk to you by voice',
+micDenied:'Microphone access failed. Allow microphone access and try again.',
+sendOrderFirst:'Please submit a service request first.',
+chatClose:'Close',
+theme:'Change theme',
 
 heroTitle:'Roadside Assistance Services',
 heroSub:'Fast and safe service 24/7',
@@ -3261,6 +3398,7 @@ carImages:'📸 Choose The Service',
 ownershipTitle:'🪪 Vehicle Ownership',
 insuranceTitle:'📄 Insurance Document',
 locationTitle:'📍 Location',
+vehicleDocs:'📂 Vehicle Documents',
 
 comprehensiveInsurance:'📄 Full Insurance',
 accidentInsurance:'🚘 Accident Insurance',
@@ -3304,6 +3442,8 @@ right:'Right',
 left:'Left',
 
 sendOrder:'Send Order',
+typingNow:'✍️ Typing...',
+sendingOrder:'⏳ Sending request...',
 
 customerService:'💬 Customer Service',
 
@@ -3322,7 +3462,56 @@ downloadFile:'📎 ⬇ Download File'
 
 cz:{
 
+siteName:'🚘 AL MUNQID PÉČE O VOZY 🚘',
+pageTitle:'AL MUNQID PÉČE O VOZY',
 requestService:'📤 Objednat službu',
+voiceCallAdmin:'📞 Kontaktovat administrátora',
+home:'Domů', servicesNav:'Služby', insuranceNav:'Pojištění', chatNav:'Chat', callNav:'Volání',
+orderStatus:'📦 Stav objednávky',
+quickOrderSent:'✅ Objednávka byla úspěšně odeslána',
+quickOrderFailed:'❌ Odeslání objednávky se nezdařilo',
+serverUnavailable:'Připojení k serveru není dostupné',
+fileTooLarge:'Soubor je příliš velký',
+enterPhone:'Zadejte telefonní číslo',
+selectService:'Vyberte službu',
+describeProblem:'Popište problém',
+frontCarImage:'Nahrajte přední fotografii vozidla',
+backCarImage:'Nahrajte zadní fotografii vozidla',
+rightCarImage:'Nahrajte pravou fotografii vozidla',
+leftCarImage:'Nahrajte levou fotografii vozidla',
+frontOwnershipImage:'Nahrajte přední fotografii vlastnictví vozidla',
+backOwnershipImage:'Nahrajte zadní fotografii vlastnictví vozidla',
+insuranceDocument:'Nahrajte pojistný dokument',
+enableLocation:'Povolte polohu',
+connectionError:'Chyba připojení',
+recordFailed:'Nahrávání hlasu se nezdařilo',
+noRecording:'Není k dispozici žádná hlasová nahrávka',
+needOrder:'Nejprve odešlete požadavek na službu',
+uploadVoiceFailed:'Nahrání hlasu se nezdařilo',
+sendVoiceError:'Chyba při odesílání hlasové zprávy',
+callTitle:'Hlasový hovor',
+ready:'Připraveno',
+accept:'✅ Přijmout',
+reject:'❌ Odmítnout',
+mute:'🔇 Ztlumit',
+unmute:'🔊 Zrušit ztlumení',
+endCall:'📞 Ukončit',
+callAdmin:'📞 Volat administrátorovi',
+calling:'🔄 Volání...',
+waitingAccept:'📞 Čekání na přijetí administrátorem...',
+incomingAdmin:'📞 Příchozí hovor od administrátora',
+micStarting:'🔄 Spouštění mikrofonu...',
+connecting:'🔄 Připojování...',
+connected:'🟢 Připojeno',
+connectionFailed:'❌ Připojení selhalo',
+connectionLost:'⚠️ Připojení bylo přerušeno',
+callRejected:'❌ Hovor odmítnut',
+callEnded:'📞 Hovor ukončen',
+adminWantsVoice:'Administrátor s vámi chce mluvit hlasově',
+micDenied:'Přístup k mikrofonu se nezdařil. Povolte mikrofon a zkuste to znovu.',
+sendOrderFirst:'Nejprve odešlete požadavek na službu.',
+chatClose:'Zavřít',
+theme:'Změnit vzhled',
 
 heroTitle:'Asistenční služby na silnici',
 heroSub:'Rychlá a bezpečná služba 24/7',
@@ -3346,6 +3535,7 @@ carImages:'📸 Vyberte si službu',
 ownershipTitle:'🪪 Vlastnictví vozidla',
 insuranceTitle:'📄 Pojistný dokument',
 locationTitle:'📍 Poloha',
+vehicleDocs:'📂 Dokumenty vozidla',
 
 comprehensiveInsurance:'📄 Kompletní pojištění',
 accidentInsurance:'🚘 Pojištění proti nehodám',
@@ -3389,6 +3579,8 @@ right:'Pravá',
 left:'Levá',
 
 sendOrder:'Odeslat objednávku',
+typingNow:'✍️ Píše...',
+sendingOrder:'⏳ Odesílání objednávky...',
 
 customerService:'💬 Zákaznická podpora',
 
@@ -3433,227 +3625,91 @@ function t(key){
 
 }
 
+function translateStaticPage(){
+    const set = (id, key, prop='textContent') => {
+        const el = document.getElementById(id);
+        if (!el || !translations[currentLang] || translations[currentLang][key] == null) return;
+        el[prop] = t(key);
+    };
+
+    document.title = t('pageTitle');
+    set('siteNameTop','siteName');
+    set('siteNameHeader','siteName');
+    set('heroTitle','heroTitle');
+    set('heroSub','heroSub');
+    set('heroBtn','orderNow');
+    set('subscriptionsTitle','assistTitle');
+    set('subscriptionsDesc','assistSub');
+    set('cashTitle','cashTitle');
+    set('cashDesc','cashSub');
+    set('roadsideServices','roadServices');
+    set('maintenanceServices','cashServices');
+    set('cashPayment','cashPayment');
+    set('cashText','cashText');
+    set('requiredDataTitle','requiredData');
+    set('docsTitle','vehicleDocs');
+    set('carImagesTitle','carPhotos');
+    set('ownershipTitleBox','ownershipTitle');
+    set('insuranceTitleBox','insuranceTitle');
+    set('frontLabel','front');
+    set('backLabel','back');
+    set('rightLabel','right');
+    set('leftLabel','left');
+    set('ownershipFrontLabel','front');
+    set('ownershipBackLabel','back');
+    set('submitOrderBtn','sendOrder');
+    set('requestServiceBtn','requestService');
+    set('chatHeaderTitle','customerService');
+    set('orderStatusLabel','orderStatus');
+    set('orderStatusText','statusNew');
+    set('customerVoiceFloatingBtn','voiceCallAdmin');
+    set('customerVoiceCallBtn','voiceCallAdmin');
+    set('customerVoiceCallName','callTitle');
+    set('customerVoiceCallStatus','ready');
+    set('customerVoiceAccept','accept');
+    set('customerVoiceReject','reject');
+    set('customerVoiceMute','mute');
+    set('customerVoiceEnd','endCall');
+
+    const themeBtn = document.getElementById('themeBtn');
+    if (themeBtn) themeBtn.title = t('theme');
+
+    const chatCloseBtn = document.getElementById('chatCloseBtn');
+    if (chatCloseBtn) chatCloseBtn.title = t('chatClose');
+
+    if (phone) phone.placeholder = t('phone');
+    if (problem) problem.placeholder = t('problem');
+    if (chatInput) chatInput.placeholder = t('writeMsg');
+
+    const navBtns = document.querySelectorAll('.bottom-nav button');
+    const navKeys = ['home','servicesNav','insuranceNav','chatNav','callNav'];
+    navBtns.forEach((b,i)=>{
+        if (!navKeys[i]) return;
+        const label=t(navKeys[i]);
+        b.title=label;
+        b.setAttribute('aria-label', label);
+    });
+
+    const languageButton = document.querySelector('.lang-btn');
+    if (languageButton) {
+        languageButton.textContent = currentLang === 'ar' ? 'EN' : currentLang === 'en' ? 'CZ' : 'AR';
+        languageButton.title = currentLang === 'ar' ? 'English' : currentLang === 'en' ? 'Čeština' : 'العربية';
+    }
+}
+
 function applyTranslations(){
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+    document.body.style.direction = currentLang === 'ar' ? 'rtl' : 'ltr';
+    if (chatMessages) chatMessages.style.direction = currentLang === 'ar' ? 'rtl' : 'ltr';
 
-document.documentElement.lang =
-currentLang;
+    translateStaticPage();
+    renderServices();
+    renderCashServices();
 
-document.documentElement.dir =
-currentLang === 'ar'
-? 'rtl'
-: 'ltr';
-
-/* ===== زر اللغة ===== */
-
-document.querySelector('.lang-btn').innerText =
-
-currentLang === 'ar'
-? 'EN'
-
-: currentLang === 'en'
-? 'CZ'
-
-: 'AR';
-
-/* ===== العنوان الرئيسي ===== */
-
-heroTitle.innerText =
-t('heroTitle');
-
-heroSub.innerText =
-t('heroSub');
-
-heroBtn.innerText =
-t('orderNow');
-
-/* ===== الكروت الرئيسية ===== */
-
-document.getElementById('subscriptionsTitle').innerText =
-t('assistTitle');
-
-document.getElementById('subscriptionsDesc').innerText =
-t('assistSub');
-
-document.getElementById('cashTitle').innerText =
-t('cashTitle');
-
-document.getElementById('cashDesc').innerText =
-t('cashSub');
-
-/* ===== العناوين ===== */
-
-document.getElementById('roadsideServices').innerText =
-t('roadServices');
-
-
-document.getElementById('maintenanceServices').innerText =
-t('cashServices');
-
-document.getElementById('cashPayment').innerText =
-t('cashPayment');
-
-document.getElementById('cashText').innerText =
-t('cashText');
-
-/* ===== الهيدر ===== */
-
-const chatHeaderTitle =
-document.querySelector('.chat-header span');
-
-if(chatHeaderTitle){
-chatHeaderTitle.innerText =
-t('customerService');
+    if (typeof refreshOrderStatus === 'function') refreshOrderStatus();
 }
 
-/* ===== الفورم ===== */
-
-const titles =
-document.querySelectorAll('.gold-box h3');
-
-if(titles[1]) titles[1].innerText = t('requiredData');
-if(titles[2]) titles[2].innerText = t('carImages');
-if(titles[3]) titles[3].innerText = t('ownershipTitle');
-if(titles[4]) titles[4].innerText = t('insuranceTitle');
-if(titles[5]) titles[5].innerText = t('locationTitle');
-/* ===== placeholders ===== */
-
-phone.placeholder =
-t('phone');
-
-problem.placeholder =
-t('problem');
-
-chatInput.placeholder =
-t('writeMsg');
-
-/* ===== زر الإرسال ===== */
-
-document.querySelector('.submit-order-btn')
-.innerText =
-t('sendOrder');
-
-document.getElementById("requestServiceBtn").innerText =
-t("requestService");
-
-/* ===== الليبلات ===== */
-
-document.getElementById('frontLabel').innerText =
-t('front');
-
-document.getElementById('backLabel').innerText =
-t('back');
-
-document.getElementById('rightLabel').innerText =
-t('right');
-
-document.getElementById('leftLabel').innerText =
-t('left');
-
-document.getElementById('ownershipFrontLabel').innerText =
-t('front');
-
-document.getElementById('ownershipBackLabel').innerText =
-t('back');
-
-document.getElementById('docsTitle').innerText =
-currentLang === 'ar'
-? '📂 صور ومستندات السيارة'
-: '📂 Vehicle Documents';
-
-document.getElementById('carImagesTitle').innerText =
-t('carPhotos');
-
-document.getElementById('ownershipTitleBox').innerText =
-t('ownershipTitle');
-
-document.getElementById('insuranceTitleBox').innerText =
-t('insuranceTitle');
-
-/* ===== خدمات الكاش ===== */
-
-const cashSelect =
-document.getElementById('cashServiceSelect');
-
-if(cashSelect){
-
-cashSelect.innerHTML = `
-<option>${t('oilChange')}</option>
-<option>${t('batteryReplace')}</option>
-<option>${t('tireReplace')}</option>
-<option>${t('computerCheck')}</option>
-<option>${t('mobileMaintenance')}</option>
-<option>${t('repairs')}</option>
-<option>${t('acFill')}</option>
-<option>${t('washPolish')}</option>
-`;
-
-}
-
-
-/* ===== الموقع ===== */
-
-if(locationText.innerText.includes('جاري') ||
-locationText.innerText.includes('Detecting')){
-
-locationText.innerText =
-t('locationLoading');
-
-}
-
-/* ===== أزرار التنقل السفلي ===== */
-
-const navBtns =
-document.querySelectorAll('.bottom-nav button');
-
-if(navBtns[0])
-navBtns[0].title =
-currentLang === 'ar'
-? 'الرئيسية'
-: 'Home';
-
-if(navBtns[1])
-navBtns[1].title =
-currentLang === 'ar'
-? 'الخدمات'
-: 'Services';
-
-if(navBtns[2])
-navBtns[2].title =
-currentLang === 'ar'
-? 'التأمينات'
-: 'Insurance';
-
-if(navBtns[3])
-navBtns[3].title =
-currentLang === 'ar'
-? 'الدردشة'
-: 'Chat';
-
-if(navBtns[4])
-navBtns[4].title =
-currentLang === 'ar'
-? 'اتصال'
-: 'Call';
-
-/* ===== تغيير اتجاه الصفحة ===== */
-
-document.body.style.direction =
-currentLang === 'ar'
-? 'rtl'
-: 'ltr';
-
-/* ===== اتجاه الشات ===== */
-
-chatMessages.style.direction =
-currentLang === 'ar'
-? 'rtl'
-: 'ltr';
-
-/* ===== إعادة رسم الخدمات ===== */
-
-renderServices();
-
-}
 function toggleLang(){
 
     if(currentLang === 'ar'){
@@ -3675,6 +3731,28 @@ function toggleLang(){
     );
 
     applyTranslations();
+}
+
+function renderCashServices(){
+    const cashSelect = document.getElementById('cashServiceSelect');
+    if (!cashSelect) return;
+    const keys = [
+        'oilChange','batteryReplace','tireReplace','computerCheck',
+        'mobileMaintenance','repairs','acFill','washPolish'
+    ];
+    cashSelect.innerHTML = keys.map(key => `<option>${t(key)}</option>`).join('');
+}
+
+function refreshOrderStatus(){
+    if (!orderStatusText) return;
+    const raw = orderStatusText.dataset.rawStatus || '';
+    if (!raw) return;
+    const map = {
+        'جديد':'statusNew', 'جاري التنفيذ':'statusProgress', 'مكتمل':'statusDone',
+        'New':'statusNew', 'In Progress':'statusProgress', 'Completed':'statusDone',
+        'Nová':'statusNew', 'Probíhá':'statusProgress', 'Dokončeno':'statusDone'
+    };
+    if (map[raw]) orderStatusText.textContent = t(map[raw]);
 }
 
 function renderServices(){
@@ -3702,9 +3780,7 @@ function renderServices(){
         </div>
         `;
 
-        service.innerHTML += `
-        <option>${text}</option>
-        `;
+        service.innerHTML += `<option value="${item.ar.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${text}</option>`;
     });
 
 
@@ -3714,6 +3790,7 @@ currentLang =
 localStorage.getItem('savedLang')
 || 'ar';
 
+if (locationText && !locationText.dataset.locationState) locationText.dataset.locationState = 'loading';
 applyTranslations();
 
 navigator.geolocation.getCurrentPosition(
@@ -3754,8 +3831,8 @@ locationText.innerText =
 
 ()=>{
 
-locationText.innerText =
-t('locationError');
+locationText.dataset.locationState = 'error';
+locationText.innerText = t('locationError');
 
 },
 
@@ -3957,7 +4034,7 @@ class="download-btn">
 const now = new Date();
 
 const time = now.toLocaleTimeString(
-currentLang === 'ar' ? 'ar-EG' : 'en-US',
+currentLang === 'ar' ? 'ar-EG' : currentLang === 'cz' ? 'cs-CZ' : 'en-US',
 {
 hour:'2-digit',
 minute:'2-digit'
@@ -3965,7 +4042,7 @@ minute:'2-digit'
 );
 
 const date = now.toLocaleDateString(
-currentLang === 'ar' ? 'ar-EG' : 'en-US'
+currentLang === 'ar' ? 'ar-EG' : currentLang === 'cz' ? 'cs-CZ' : 'en-US'
 );
 
 /* ===== ايموجي ===== */
@@ -4020,7 +4097,7 @@ function sendMsg(){
 if(window.sendingMsg) return;
 
 if(!socket.connected){
-alert('الاتصال بالخادم غير متوفر');
+alert(t('serverUnavailable'));
 return;
 }
 
@@ -4072,7 +4149,7 @@ async function uploadChatFile(){
 
 if(file.size > 20 * 1024 * 1024){
 
-    alert('الملف كبير جدا');
+    alert(t('fileTooLarge'));
 
     return;
 }
@@ -4113,9 +4190,7 @@ async function sendOrder(){
 if(!phone.value.trim()){
 
 alert(
-currentLang === 'ar'
-? 'يرجى إدخال رقم الهاتف'
-: 'Please enter phone number'
+t('enterPhone')
 );
 
 phone.focus();
@@ -4126,9 +4201,7 @@ return;
 if(!service.value){
 
 alert(
-currentLang === 'ar'
-? 'يرجى اختيار الخدمة'
-: 'Please select a service'
+t('selectService')
 );
 
 service.focus();
@@ -4139,9 +4212,7 @@ return;
 if(!problem.value.trim()){
 
 alert(
-currentLang === 'ar'
-? 'يرجى كتابة وصف المشكلة'
-: 'Please describe the problem'
+t('describeProblem')
 );
 
 problem.focus();
@@ -4154,9 +4225,7 @@ return;
 if(!frontImg.files[0]){
 
 alert(
-currentLang === 'ar'
-? 'يرجى رفع صورة أمام السيارة'
-: 'Please upload front car image'
+t('frontCarImage')
 );
 
 return;
@@ -4165,9 +4234,7 @@ return;
 if(!backImg.files[0]){
 
 alert(
-currentLang === 'ar'
-? 'يرجى رفع صورة خلف السيارة'
-: 'Please upload back car image'
+t('backCarImage')
 );
 
 return;
@@ -4176,9 +4243,7 @@ return;
 if(!rightImg.files[0]){
 
 alert(
-currentLang === 'ar'
-? 'يرجى رفع صورة يمين السيارة'
-: 'Please upload right car image'
+t('rightCarImage')
 );
 
 return;
@@ -4187,9 +4252,7 @@ return;
 if(!leftImg.files[0]){
 
 alert(
-currentLang === 'ar'
-? 'يرجى رفع صورة يسار السيارة'
-: 'Please upload left car image'
+t('leftCarImage')
 );
 
 return;
@@ -4200,9 +4263,7 @@ return;
 if(!ownershipFrontImg.files[0]){
 
 alert(
-currentLang === 'ar'
-? 'يرجى رفع صورة ملكية السيارة الأمامية'
-: 'Please upload front ownership image'
+t('frontOwnershipImage')
 );
 
 return;
@@ -4211,9 +4272,7 @@ return;
 if(!ownershipBackImg.files[0]){
 
 alert(
-currentLang === 'ar'
-? 'يرجى رفع صورة ملكية السيارة الخلفية'
-: 'Please upload back ownership image'
+t('backOwnershipImage')
 );
 
 return;
@@ -4224,9 +4283,7 @@ return;
 if(!insuranceImg.files[0]){
 
 alert(
-currentLang === 'ar'
-? 'يرجى رفع وثيقة التأمين'
-: 'Please upload insurance document'
+t('insuranceDocument')
 );
 
 return;
@@ -4239,9 +4296,7 @@ locationText.innerText.includes('unavailable')
 ){
 
 alert(
-currentLang === 'ar'
-? 'يرجى تفعيل الموقع'
-: 'Please enable location'
+t('enableLocation')
 );
 
 return;
@@ -4313,7 +4368,7 @@ const res = await fetch('/api/order',{        method:'POST',
     }
 }catch(err){
 
-    alert('حدث خطأ في الاتصال');
+    alert(t('connectionError'));
 
     console.error(err);
 
@@ -4365,7 +4420,7 @@ recordedChunks,
 
 if(recordedBlob.size <= 0){
 
-alert('فشل تسجيل الصوت');
+alert(t('recordFailed'));
 return;
 
 }
@@ -4405,7 +4460,7 @@ recordBtn.innerText = '🎤';
 
 console.error(err);
 
-alert('تعذر الوصول للمايكروفون');
+alert(t('micDenied'));
 
 }
 }
@@ -4416,13 +4471,13 @@ try{
 
 if(!recordedBlob){
 
-alert('لا يوجد تسجيل صوتي');
+alert(t('noRecording'));
 return;
 }
 
 if(!orderId){
 
-alert('يجب إرسال طلب أولاً');
+alert(t('needOrder'));
 return;
 }
 
@@ -4469,7 +4524,7 @@ deleteVoice();
 
 }else{
 
-alert('فشل رفع الصوت');
+alert(t('uploadVoiceFailed'));
 
 }
 
@@ -4477,7 +4532,7 @@ alert('فشل رفع الصوت');
 
 console.error(err);
 
-alert('خطأ أثناء إرسال الصوت');
+alert(t('sendVoiceError'));
 
 }
 }
@@ -4536,8 +4591,8 @@ socket.on('orderStatusUpdate', data => {
     if(data.orderId !== orderId)
     return;
 
-    orderStatusText.innerText =
-    data.status;
+    orderStatusText.dataset.rawStatus = String(data.status || '');
+    refreshOrderStatus();
 
 
     if(data.status === 'جديد'){
@@ -4574,7 +4629,7 @@ socket.on('typing', d => {
     'block';
 
     typingBox.innerText =
-    '✍️ يكتب الآن...';
+    t('typingNow');
 
     clearTimeout(
         window.typingTimer
@@ -4617,140 +4672,72 @@ document.body.classList.add('light');
 
 }
 
-// ===== Emoji Picker - New =====
+// ===== Emoji Picker =====
+(function(){
+  function getPicker(){ return document.getElementById('emojiPicker'); }
+  function getButton(){ return document.getElementById('emojiToggleBtn'); }
+  function getInput(){ return document.getElementById('chatInput'); }
 
-const EMOJI_DATA = {
-    recent: ['😀','😂','😍','😊','😎','😭','👍','🙏','❤️','🔥','✅','❌'],
-    smileys: ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥸','🤩','🥳','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🫡','🤭','🤫','🤥','😶','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐'],
-    people: ['👍','👎','👌','✌️','🤞','🤟','🤘','🤙','👋','👏','🙌','👐','🤲','🙏','💪','🫶','👀','🧠','💅','🫵','👈','👉','☝️','👇','✋','🤚','🖐️','🖖','🤏','✍️'],
-    animals: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐒','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🐺','🐗','🐴','🦄','🐝','🦋','🐌','🐞','🐜','🪲','🐢','🐍','🦎','🦂','🦀','🐙','🦑','🐠','🐟','🐬','🐳','🦭','🦈','🐊'],
-    food: ['🍎','🍏','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍒','🍑','🍍','🥝','🍅','🥑','🥕','🌽','🌶️','🥒','🥔','🍞','🥐','🥨','🧀','🥚','🍳','🍔','🍟','🍕','🌭','🌮','🌯','🥪','🍿','🍩','🍪','🎂','🍰','🧁','🍫','🍬','🍭','☕','🧃','🥤'],
-    travel: ['🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','🛵','🏍️','🚲','✈️','🛫','🛬','🚁','🛩️','🚢','⛵','🚤','🚀','🗺️','🗽','🗼','🏯','🏰','🏟️','🎡','🎢','⛲','🌅'],
-    objects: ['🔧','🛠️','🔨','⚙️','🔑','🔒','🔓','📱','💻','⌚','📷','🎥','🎙️','🎧','🔊','📎','📁','📄','📝','📌','✏️','💡','🔦','🧯','🧰','⏰','⏳','💰','💳','🎁','🎈','🎉','⚡','☀️','🌙'],
-    symbols: ['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💯','✅','☑️','✔️','❌','❗','❓','‼️','⁉️','⚠️','⭐','🌟','✨','🔥','💥','🎯','♻️','🔴','🟢','🔵','🟡']
-};
+  function setEmojiButtonState(open){
+    const b=getButton();
+    if(!b) return;
+    const icon=b.querySelector('.emoji-toggle-icon');
+    if(icon) icon.textContent = '😊';
+    b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    b.setAttribute('aria-label', open ? 'إغلاق الإيموجي' : 'فتح الإيموجي');
+    b.classList.toggle('is-close', open);
+  }
 
-let emojiCategory = 'recent';
+  window.closeEmojiPicker = function(){
+    const p=getPicker();
+    if(!p) return;
+    p.classList.remove('is-open');
+    p.setAttribute('aria-hidden','true');
+    setEmojiButtonState(false);
+  };
+  window.openEmojiPicker = function(){
+    const p=getPicker();
+    if(!p) return;
+    p.classList.add('is-open');
+    p.setAttribute('aria-hidden','false');
+    setEmojiButtonState(true);
+  };
+  window.toggleEmojiPicker = function(){
+    const p=getPicker();
+    if(!p) return;
+    p.classList.contains('is-open') ? window.closeEmojiPicker() : window.openEmojiPicker();
+  };
+  window.insertEmoji = function(emoji){
+    const i=getInput();
+    if(!i) return;
+    i.value += emoji;
+    i.focus();
+    window.closeEmojiPicker();
+    if(typeof window.sendTyping==='function') window.sendTyping();
+  };
 
-function getRecentEmojis() {
-    try {
-        return JSON.parse(localStorage.getItem('recentEmojis') || '[]');
-    } catch {
-        return [];
-    }
-}
-
-function saveRecentEmoji(emoji) {
-    const recent = [emoji, ...getRecentEmojis().filter(item => item !== emoji)].slice(0, 24);
-    localStorage.setItem('recentEmojis', JSON.stringify(recent));
-}
-
-function renderEmojiPicker(filter = '') {
-    const grid = document.getElementById('emojiGrid');
-    if (!grid) return;
-
-    const source = emojiCategory === 'recent'
-        ? getRecentEmojis()
-        : (EMOJI_DATA[emojiCategory] || []);
-
-    const q = String(filter || '').trim();
-    const items = q
-        ? Object.values(EMOJI_DATA).flat().filter((emoji, i, arr) => arr.indexOf(emoji) === i).filter(emoji => emoji.includes(q))
-        : source;
-
-    grid.innerHTML = '';
-
-    if (!items.length) {
-        grid.innerHTML = '<div class="emoji-empty">لا توجد إيموجيات مطابقة</div>';
-        return;
-    }
-
-    items.forEach(emoji => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'emoji-item';
-        button.textContent = emoji;
-        button.title = 'إضافة ' + emoji;
-        button.addEventListener('click', () => insertEmoji(emoji));
-        grid.appendChild(button);
+  function bind(){
+    const p=getPicker(), b=getButton(), i=getInput();
+    if(!p || !b) return;
+    b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); window.toggleEmojiPicker(); });
+    p.addEventListener('click', function(e){
+      e.stopPropagation();
+      const target=e.target.closest('[data-emoji]');
+      if(target) window.insertEmoji(target.getAttribute('data-emoji'));
     });
-}
-
-function openEmojiPicker() {
-    const picker = document.getElementById('emojiPicker');
-    const search = document.getElementById('emojiSearch');
-    if (!picker) return;
-
-    picker.classList.add('show');
-    picker.setAttribute('aria-hidden', 'false');
-    renderEmojiPicker(search ? search.value : '');
-}
-
-function closeEmojiPicker(event) {
-    if (event) event.stopPropagation();
-    const picker = document.getElementById('emojiPicker');
-    if (!picker) return;
-
-    picker.classList.remove('show');
-    picker.setAttribute('aria-hidden', 'true');
-}
-
-function toggleEmojiPicker(event) {
-    if (event) event.stopPropagation();
-    const picker = document.getElementById('emojiPicker');
-    if (!picker) return;
-
-    if (picker.classList.contains('show')) closeEmojiPicker();
-    else openEmojiPicker();
-}
-
-function insertEmoji(emoji) {
-    const input = document.getElementById('chatInput');
-    if (!input) return;
-
-    const start = input.selectionStart ?? input.value.length;
-    const end = input.selectionEnd ?? input.value.length;
-    input.value = input.value.slice(0, start) + emoji + input.value.slice(end);
-    input.focus();
-    const cursor = start + emoji.length;
-    input.setSelectionRange(cursor, cursor);
-    saveRecentEmoji(emoji);
-
-    if (emojiCategory === 'recent') renderEmojiPicker(document.getElementById('emojiSearch')?.value || '');
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-    const picker = document.getElementById('emojiPicker');
-    const closeBtn = document.getElementById('emojiCloseBtn');
-    const search = document.getElementById('emojiSearch');
-    const categories = document.getElementById('emojiCategories');
-
-    renderEmojiPicker();
-
-    closeBtn?.addEventListener('click', closeEmojiPicker);
-
-    search?.addEventListener('input', () => renderEmojiPicker(search.value));
-
-    categories?.addEventListener('click', event => {
-        const button = event.target.closest('[data-category]');
-        if (!button) return;
-
-        emojiCategory = button.dataset.category;
-        categories.querySelectorAll('.emoji-category').forEach(item => item.classList.toggle('active', item === button));
-        renderEmojiPicker(search?.value || '');
+    p.addEventListener('keydown', function(e){
+      const target=e.target.closest('[data-emoji]');
+      if(target && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); window.insertEmoji(target.getAttribute('data-emoji')); }
     });
-
-    document.addEventListener('click', event => {
-        if (!picker || !picker.classList.contains('show')) return;
-        if (picker.contains(event.target)) return;
-        if (event.target.closest('.emoji-btn')) return;
-        closeEmojiPicker();
-    });
-
-    document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') closeEmojiPicker();
-    });
-});
+    document.addEventListener('click', function(e){
+      if(p.classList.contains('is-open') && !p.contains(e.target) && !b.contains(e.target)) window.closeEmojiPicker();
+    }, true);
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape') window.closeEmojiPicker(); });
+    if(i) i.addEventListener('focus', window.closeEmojiPicker);
+    window.closeEmojiPicker();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', bind, {once:true}); else bind();
+})();
 
 function deleteVoice(){
 
@@ -4799,7 +4786,7 @@ async function quickServiceOrder(serviceName){
         );
 
         statusBox.innerText =
-        '⏳ جاري إرسال الطلب...';
+        t('sendingOrder');
 
         const payload = {
 
@@ -4831,7 +4818,7 @@ async function quickServiceOrder(serviceName){
         document.getElementById(
         'quickOrderStatus'
         ).innerText =
-        '❌ فشل إرسال الطلب';
+        t('quickOrderFailed');
 
     }
 
@@ -4893,7 +4880,7 @@ behavior:'smooth'
 💬
 </button>
 
-<button id="bottomVoiceCallBtn" onclick="voiceCallCustomer.start()" title="اتصال صوتي بالأدمن">
+<button id="bottomVoiceCallBtn" onclick="voiceCallCustomer.start()">
 📞
 </button>
 
@@ -4947,7 +4934,7 @@ window.createOrder = function () {
 
     });
 
-    alert("تم إرسال الطلب 🚀");
+    alert(t('orderReceived') + ' 🚀');
 
   });
 
@@ -4959,13 +4946,13 @@ window.createOrder = function () {
 <div id="customerVoiceCallModal" class="voice-call-modal" aria-live="polite">
   <div class="voice-call-card">
     <div class="voice-call-avatar">📞</div>
-    <div id="customerVoiceCallName" class="voice-call-name">مكالمة صوتية</div>
-    <div id="customerVoiceCallStatus" class="voice-call-status">جاهز</div>
+    <div id="customerVoiceCallName" class="voice-call-name"></div>
+    <div id="customerVoiceCallStatus" class="voice-call-status"></div>
     <div class="voice-call-actions">
-      <button id="customerVoiceAccept" class="voice-call-accept" type="button">✅ قبول</button>
-      <button id="customerVoiceReject" class="voice-call-reject" type="button">❌ رفض</button>
-      <button id="customerVoiceMute" class="voice-call-mute" type="button" style="display:none">🔇 كتم</button>
-      <button id="customerVoiceEnd" class="voice-call-end" type="button" style="display:none">📞 إنهاء</button>
+      <button id="customerVoiceAccept" class="voice-call-accept" type="button"></button>
+      <button id="customerVoiceReject" class="voice-call-reject" type="button"></button>
+      <button id="customerVoiceMute" class="voice-call-mute" type="button" style="display:none"></button>
+      <button id="customerVoiceEnd" class="voice-call-end" type="button" style="display:none"></button>
     </div>
   </div>
 </div>
@@ -5006,6 +4993,7 @@ window.createOrder = function () {
   let remoteCandidateQueue = [];
   let pendingLocalIce = [];
   let cleanupLock = false;
+  let dragState = null;
 
   const rtcConfig = {
     iceServers: [
@@ -5051,10 +5039,97 @@ window.createOrder = function () {
     log('STATUS', { status: text });
   }
 
+  // Make the mini call card draggable with mouse and touch.
+  function initCallCardDrag() {
+    const card = modal && modal.querySelector('.voice-call-card');
+    if (!card || card.dataset.dragReady === '1') return;
+    card.dataset.dragReady = '1';
+
+    card.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (e.target.closest('button,a,input,select,textarea')) return;
+
+      const rect = card.getBoundingClientRect();
+      dragState = {
+        pointerId: e.pointerId,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top
+      };
+
+      card.classList.add('dragging');
+      try { card.setPointerCapture(e.pointerId); } catch (_) {}
+      e.preventDefault();
+    });
+
+    card.addEventListener('pointermove', (e) => {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+
+      const margin = 8;
+      const rect = card.getBoundingClientRect();
+      const maxLeft = Math.max(margin, window.innerWidth - rect.width - margin);
+      const maxTop  = Math.max(margin, window.innerHeight - rect.height - margin);
+
+      const left = Math.min(
+        maxLeft,
+        Math.max(margin, e.clientX - dragState.offsetX)
+      );
+      const top = Math.min(
+        maxTop,
+        Math.max(margin, e.clientY - dragState.offsetY)
+      );
+
+      card.style.left = left + 'px';
+      card.style.top = top + 'px';
+      card.style.right = 'auto';
+      card.style.bottom = 'auto';
+    });
+
+    const stopDrag = (e) => {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      dragState = null;
+      card.classList.remove('dragging');
+      try { card.releasePointerCapture(e.pointerId); } catch (_) {}
+    };
+
+    card.addEventListener('pointerup', stopDrag);
+    card.addEventListener('pointercancel', stopDrag);
+
+    window.addEventListener('resize', () => {
+      if (!card || !modal.classList.contains('show')) return;
+      const rect = card.getBoundingClientRect();
+      const margin = 8;
+      const left = Math.min(
+        Math.max(margin, rect.left),
+        Math.max(margin, window.innerWidth - rect.width - margin)
+      );
+      const top = Math.min(
+        Math.max(margin, rect.top),
+        Math.max(margin, window.innerHeight - rect.height - margin)
+      );
+      card.style.left = left + 'px';
+      card.style.top = top + 'px';
+      card.style.right = 'auto';
+      card.style.bottom = 'auto';
+    }, { passive: true });
+  }
+
+  function resetCallCardPosition() {
+    const card = modal && modal.querySelector('.voice-call-card');
+    if (!card) return;
+    card.style.left = '';
+    card.style.top = '';
+    card.style.right = '';
+    card.style.bottom = '';
+    card.classList.remove('dragging');
+  }
+
   function openUI(title, status) {
-    if (nameEl) nameEl.textContent = title || 'مكالمة صوتية';
-    setStatus(status || 'جاهز');
-    if (modal) modal.classList.add('show');
+    if (nameEl) nameEl.textContent = title || t('callTitle');
+    setStatus(status || t('ready'));
+    if (modal) {
+      initCallCardDrag();
+      modal.classList.add('show');
+    }
   }
 
   function closeUI() {
@@ -5124,13 +5199,13 @@ window.createOrder = function () {
       if (connectionState === 'connected') {
         state = 'connected';
         stopRingtone();
-        setStatus('🟢 متصل صوتياً');
+        setStatus(t('connected'));
         controls('active');
       } else if (connectionState === 'connecting') {
         state = 'connecting';
-        setStatus('🔄 جارٍ الاتصال...');
+        setStatus(t('calling'));
       } else if (connectionState === 'disconnected' || connectionState === 'failed') {
-        setStatus(connectionState === 'failed' ? '❌ فشل الاتصال' : '⚠️ انقطع الاتصال');
+        setStatus(connectionState === 'failed' ? t('connectionFailed') : t('connectionLost'));
         setTimeout(() => cleanup(false, connectionState), 700);
       }
     };
@@ -5162,14 +5237,14 @@ window.createOrder = function () {
   async function start() {
     const id = currentOrder();
     if (!id) {
-      alert('أرسل طلب خدمة أولاً.');
+      alert(t('sendOrderFirst'));
       return;
     }
     if (state !== 'idle') return;
 
     callOrderId = id;
     state = 'calling';
-    openUI('📞 الاتصال بالأدمن', '🔄 جارٍ الاتصال...');
+    openUI(t('callAdmin'), t('calling'));
     controls('active');
     refreshButtons();
 
@@ -5180,14 +5255,14 @@ window.createOrder = function () {
       socketRef.emit('voiceCallRequest', {
         orderId: String(id),
         caller: 'client',
-        callerName: 'العميل',
+        callerName: currentLang === 'ar' ? 'العميل' : currentLang === 'en' ? 'Customer' : 'Zákazník',
         callerPhone: document.getElementById('phone')?.value || ''
       });
-      setStatus('📞 في انتظار قبول الأدمن...');
+      setStatus(t('waitingAccept'));
       log('REQUEST SEND', { orderId: String(id) });
     } catch (e) {
       console.error('[VOICE CUSTOMER] start failed', e);
-      alert('تعذر الوصول إلى الميكروفون. اسمح بالميكروفون ثم حاول مرة أخرى.');
+      alert(t('micDenied'));
       cleanup(false, 'microphone');
     }
   }
@@ -5197,14 +5272,14 @@ window.createOrder = function () {
     stopRingtone();
     try {
       state = 'answering';
-      openUI('مكالمة واردة من الأدمن', '🔄 جارٍ تشغيل الميكروفون...');
+      openUI(t('incomingAdmin'), t('micStarting'));
       controls('active');
       setupPeer();
       await getMicrophone();
       addLocalTracks();
       socketRef.emit('voiceCallAccepted', { orderId: String(callOrderId) });
       state = 'connecting';
-      setStatus('🔄 جارٍ إنشاء الاتصال...');
+      setStatus(t('connecting'));
     } catch (e) {
       console.error('[VOICE CUSTOMER] accept failed', e);
       socketRef.emit('voiceCallRejected', { orderId: String(callOrderId), reason: 'microphone' });
@@ -5229,7 +5304,7 @@ window.createOrder = function () {
     stream.getAudioTracks().forEach(track => { track.enabled = !muted; });
     if (muteBtn) {
       muteBtn.classList.toggle('active', muted);
-      muteBtn.textContent = muted ? '🔊 إلغاء الكتم' : '🔇 كتم';
+      muteBtn.textContent = muted ? t('unmute') : t('mute');
     }
   }
 
@@ -5273,7 +5348,7 @@ window.createOrder = function () {
 
     if (muteBtn) {
       muteBtn.classList.remove('active');
-      muteBtn.textContent = '🔇 كتم';
+      muteBtn.textContent = t('mute');
     }
 
     closeUI();
@@ -5287,7 +5362,7 @@ window.createOrder = function () {
     if (!data || String(data.orderId) !== id || data.caller !== 'admin' || state !== 'idle') return;
     callOrderId = id;
     state = 'incoming';
-    openUI('📞 مكالمة واردة من الأدمن', 'الأدمن يطلب التحدث معك صوتياً');
+    openUI(t('incomingAdmin'), t('adminWantsVoice'));
     controls('incoming');
     playRingtone();
     refreshButtons();
@@ -5304,7 +5379,7 @@ window.createOrder = function () {
       await pc.setLocalDescription(offer);
       socketRef.emit('voiceWebRTCOffer', { orderId: String(callOrderId), offer: pc.localDescription });
       state = 'connecting';
-      setStatus('🔄 جارٍ إنشاء الاتصال...');
+      setStatus(t('connecting'));
     } catch (e) {
       console.error('[VOICE CUSTOMER] offer failed', e);
       cleanup(true, 'offer-failed');
@@ -5324,7 +5399,7 @@ window.createOrder = function () {
       await pc.setLocalDescription(answer);
       socketRef.emit('voiceWebRTCAnswer', { orderId: String(callOrderId), answer: pc.localDescription });
       state = 'connecting';
-      setStatus('🔄 جارٍ الاتصال...');
+      setStatus(t('calling'));
     } catch (e) {
       console.error('[VOICE CUSTOMER] offer handling failed', e);
       cleanup(true, 'offer-handler-failed');
@@ -5357,14 +5432,14 @@ window.createOrder = function () {
   socketRef.on('voiceCallRejected', data => {
     if (!callOrderId || String(data?.orderId) !== String(callOrderId)) return;
     stopRingtone();
-    setStatus('❌ تم رفض المكالمة');
+    setStatus(t('callRejected'));
     setTimeout(() => cleanup(false, 'rejected'), 500);
   });
 
   socketRef.on('voiceCallEnded', data => {
     if (!callOrderId || String(data?.orderId) !== String(callOrderId)) return;
     stopRingtone();
-    setStatus('📞 انتهت المكالمة');
+    setStatus(t('callEnded'));
     setTimeout(() => cleanup(false, 'remote-ended'), 400);
   });
 
@@ -5374,6 +5449,7 @@ window.createOrder = function () {
   });
 
   if (acceptBtn) acceptBtn.onclick = acceptIncoming;
+  if (typeof translateStaticPage === 'function') translateStaticPage();
   if (rejectBtn) rejectBtn.onclick = rejectIncoming;
   if (muteBtn) muteBtn.onclick = toggleMute;
   if (endBtn) endBtn.onclick = endCall;
